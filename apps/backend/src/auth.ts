@@ -1,35 +1,69 @@
-import { type Request, type Response, type NextFunction } from 'express';
-
-// TODO: Add sponsorId and publisherId to the user interface
-// These are needed to scope queries to the user's own data
+import { betterAuth } from 'better-auth';
+import { type NextFunction, type Request, type Response } from 'express';
+import { Pool } from 'pg';
+import { prisma } from './db.js';
 export interface AuthRequest extends Request {
   user?: {
     id: string;
     email: string;
     role: 'SPONSOR' | 'PUBLISHER';
-    // FIXME: Missing sponsorId and publisherId fields
+    sponsorId?: string;
+    publisherId?: string;
   };
 }
 
-// TODO: This middleware doesn't actually validate anything!
-// It should:
-// 1. Check for Authorization header or session cookie
-// 2. Validate the token/session
-// 3. Look up the user in the database
-// 4. Attach user info to req.user
-// 5. Return 401 if invalid
-export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
-  // Better Auth will handle validation via headers
-  // This is a placeholder for protected routes
-  next();
-}
+const connectionString = process.env.DATABASE_URL!;
+const pool = new Pool({ connectionString });
 
-export function roleMiddleware(allowedRoles: Array<'SPONSOR' | 'PUBLISHER'>) {
-  return (req: AuthRequest, res: Response, next: NextFunction): void => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      res.status(403).json({ error: 'Insufficient permissions' });
+export const auth = betterAuth({
+  database: pool,
+  secret: process.env.BETTER_AUTH_SECRET || 'fallback-secret-for-dev',
+  baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3847',
+  emailAndPassword: { enabled: true, minPasswordLength: 6 },
+  advanced: { disableCSRFCheck: false },
+});
+
+export async function requireAuth(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const headers = new Headers(req.headers as Record<string, string>);
+
+    const session = await auth.api.getSession({ headers });
+
+    if (!session?.user) {
+      res.status(401).json({ error: 'Unauthorized', message: 'No active session found' });
       return;
     }
+
+    const [sponsor, publisher] = await Promise.all([
+      prisma.sponsor.findUnique({
+        where: { userId: session.user.id },
+        select: { id: true },
+      }),
+      prisma.publisher.findUnique({
+        where: { userId: session.user.id },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!sponsor && !publisher) {
+      res.status(403).json({ error: 'Forbidden', message: 'User has no associated role' });
+      return;
+    }
+
+    req.user = {
+      id: session.user.id,
+      email: session.user.email,
+      role: sponsor ? 'SPONSOR' : 'PUBLISHER',
+      sponsorId: sponsor?.id,
+      publisherId: publisher?.id,
+    };
+
     next();
-  };
+  } catch {
+    res.status(401).json({ error: 'Unauthorized', message: 'Failed to verify session' });
+  }
 }

@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from 'express';
+import { AuthRequest, requireAuth } from '../auth.js'; // Adjust the import path as needed
 import { prisma } from '../db.js';
 import { getParam } from '../utils/helpers.js';
 
@@ -15,11 +16,9 @@ router.post('/login', async (_req: Request, res: Response) => {
   });
 });
 
-// GET /api/auth/me - Get current user (for API clients)
-router.get('/me', async (req: Request, res: Response) => {
-  // TODO: Challenge 3 - Implement auth middleware to validate session
-  // For now, return unauthorized
-  res.status(401).json({ error: 'Not authenticated' });
+// GET /api/auth/me - Get the current authenticated user
+router.get('/me', requireAuth, (req: AuthRequest, res: Response) => {
+  res.json(req.user);
 });
 
 // GET /api/auth/role/:userId - Get user role based on Sponsor/Publisher records
@@ -27,30 +26,27 @@ router.get('/role/:userId', async (req: Request, res: Response) => {
   try {
     const userId = getParam(req.params.userId);
 
-    // Check if user is a sponsor
-    const sponsor = await prisma.sponsor.findUnique({
-      where: { userId },
-      select: { id: true, name: true },
-    });
+    const [sponsor, publisher] = await Promise.all([
+      prisma.sponsor.findUnique({
+        where: { userId },
+        select: { id: true, name: true },
+      }),
+      prisma.publisher.findUnique({
+        where: { userId },
+        select: { id: true, name: true },
+      }),
+    ]);
 
-    if (sponsor) {
-      res.json({ role: 'sponsor', sponsorId: sponsor.id, name: sponsor.name });
-      return;
+    if (!sponsor && !publisher) {
+      res.json({ role: null });
     }
 
-    // Check if user is a publisher
-    const publisher = await prisma.publisher.findUnique({
-      where: { userId },
-      select: { id: true, name: true },
+    res.json({
+      role: sponsor ? 'sponsor' : 'publisher',
+      sponsorId: sponsor?.id,
+      publisherId: publisher?.id,
+      name: sponsor?.name || publisher?.name,
     });
-
-    if (publisher) {
-      res.json({ role: 'publisher', publisherId: publisher.id, name: publisher.name });
-      return;
-    }
-
-    // User has no role assigned
-    res.json({ role: null });
   } catch (error) {
     console.error('Error fetching user role:', error);
     res.status(500).json({ error: 'Failed to fetch user role' });

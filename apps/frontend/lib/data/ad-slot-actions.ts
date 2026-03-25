@@ -4,7 +4,7 @@ import type { AdSlot } from '@/lib/types';
 import { revalidateTag } from 'next/cache';
 import { cache } from 'react';
 
-const API_URL = process.env.API_URL || 'http://localhost:4291';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
 
 export interface AdSlotWithPublisher extends AdSlot {
   publisher?: {
@@ -41,7 +41,7 @@ export const getAdSlot = cache(async (id: string): Promise<AdSlotWithPublisher> 
 export const bookAdSlot = async (
   adSlotId: string,
   sponsorId: string,
-  message?: string,
+  message?: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
     const res = await fetch(`${API_URL}/api/ad-slots/${adSlotId}/book`, {
@@ -52,7 +52,10 @@ export const bookAdSlot = async (
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      return { success: false, error: (data as { error?: string }).error || 'Failed to book placement' };
+      return {
+        success: false,
+        error: (data as { error?: string }).error || 'Failed to book placement',
+      };
     }
   } catch {
     return { success: false, error: 'Unexpected error' };
@@ -64,7 +67,7 @@ export const bookAdSlot = async (
 };
 
 export const unbookAdSlot = async (
-  adSlotId: string,
+  adSlotId: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
     const res = await fetch(`${API_URL}/api/ad-slots/${adSlotId}/unbook`, {
