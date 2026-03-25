@@ -1,4 +1,4 @@
-import { Router, type Request, type Response, type IRouter } from 'express';
+import { Router, type IRouter, type Request, type Response } from 'express';
 import { prisma } from '../db.js';
 
 const router: IRouter = Router();
