@@ -1,38 +1,23 @@
-'use client';
+// FILE: app/components/nav.tsx
+// ROLE: Server Component
+// CHANGE: removed useEffect role-fetch and authClient.useSession(); now fetches session + role
+//         server-side; logout extracted to LogoutButton client component
 
-import { authClient } from '@/auth-client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { headers } from 'next/headers';
+import { auth } from '@/auth';
+import { getUserRole } from '@/lib/auth-helpers';
+import { LogoutButton } from './logout-button';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
-
-type UserRole = 'sponsor' | 'publisher' | null;
-
-export function Nav() {
-  const { data: session, isPending } = authClient.useSession();
+export async function Nav() {
+  const session = await auth.api.getSession({ headers: await headers() });
   const user = session?.user;
-  const [role, setRole] = useState<UserRole>(null);
 
-  // TODO: Convert to server component and fetch role server-side
-  // Fetch user role from backend when user is logged in
-  const fetchRole = useCallback(() => {
-    if (!user?.id) return;
-
-    fetch(`${API_URL}/api/auth/role/${user.id}`,)
-      .then((res) => res.json())
-      .then((data) => setRole(data.role))
-      .catch((err) => {
-        if (err.name !== 'AbortError') setRole(null);
-      });
-
-  }, [user]);
-
-  useEffect(() => {
-    return fetchRole();
-  }, [fetchRole]);
-
-  // TODO: Add active link styling using usePathname() from next/navigation
-  // The current page's link should be highlighted differently
+  let role: string | null = null;
+  if (user?.id) {
+    const roleData = await getUserRole(user.id);
+    role = roleData.role;
+  }
 
   return (
     <header className="border-b border-[--color-border]">
@@ -66,27 +51,12 @@ export function Nav() {
             </Link>
           )}
 
-          {isPending ? (
-            <span className="text-[--color-muted]">...</span>
-          ) : user ? (
+          {user ? (
             <div className="flex items-center gap-4">
               <span className="text-sm text-[--color-muted]">
                 {user.name} {role && `(${role})`}
               </span>
-              <button
-                onClick={async () => {
-                  await authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = '/';
-                      },
-                    },
-                  });
-                }}
-                className="rounded bg-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-500"
-              >
-                Logout
-              </button>
+              <LogoutButton />
             </div>
           ) : (
             <Link

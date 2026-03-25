@@ -1,36 +1,9 @@
-'use client';
-
-import { authClient } from '@/auth-client';
-import { getAdSlot } from '@/lib/api';
+import { User } from '@/auth';
+import { RoleData } from '@/lib/auth-helpers';
+import { AdSlot } from '@/lib/types';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-
-interface AdSlot {
-  id: string;
-  name: string;
-  description?: string;
-  type: string;
-  basePrice: number;
-  isAvailable: boolean;
-  publisher?: {
-    id: string;
-    name: string;
-    website?: string;
-  };
-}
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
-
-interface RoleInfo {
-  role: 'sponsor' | 'publisher' | null;
-  sponsorId?: string;
-  publisherId?: string;
-  name?: string;
-}
+import { BookingPanel } from './booking-panel';
+import { ResetButton } from './reset-button';
 
 const typeColors: Record<string, string> = {
   DISPLAY: 'bg-blue-100 text-blue-700',
@@ -40,124 +13,13 @@ const typeColors: Record<string, string> = {
 };
 
 interface Props {
-  id: string;
+  adSlot: AdSlot;
+  isSponsor: boolean;
+  roleInfo: RoleData | null;
+  user?: User
 }
 
-export function AdSlotDetail({ id }: Props) {
-  const [adSlot, setAdSlot] = useState<AdSlot | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [roleInfo, setRoleInfo] = useState<RoleInfo | null>(null);
-  const [roleLoading, setRoleLoading] = useState(true);
-  const [message, setMessage] = useState('');
-  const [booking, setBooking] = useState(false);
-  const [bookingSuccess, setBookingSuccess] = useState(false);
-  const [bookingError, setBookingError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Fetch ad slot
-    getAdSlot(id)
-      .then(setAdSlot)
-      .catch(() => setError('Failed to load ad slot details'))
-      .finally(() => setLoading(false));
-
-    // Check user session and fetch role
-    authClient
-      .getSession()
-      .then(({ data }) => {
-        if (data?.user) {
-          const sessionUser = data.user as User;
-          setUser(sessionUser);
-
-          // Fetch role info from backend
-          fetch(
-            `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291'}/api/auth/role/${sessionUser.id}`
-          )
-            .then((res) => res.json())
-            .then((data) => setRoleInfo(data))
-            .catch(() => setRoleInfo(null))
-            .finally(() => setRoleLoading(false));
-        } else {
-          setRoleLoading(false);
-        }
-      })
-      .catch(() => setRoleLoading(false));
-  }, [id]);
-
-  const handleBooking = async () => {
-    if (!roleInfo?.sponsorId || !adSlot) return;
-
-    setBooking(true);
-    setBookingError(null);
-
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291'}/api/ad-slots/${adSlot.id}/book`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sponsorId: roleInfo.sponsorId,
-            message: message || undefined,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to book placement');
-      }
-
-      setBookingSuccess(true);
-      setAdSlot({ ...adSlot, isAvailable: false });
-    } catch (err) {
-      setBookingError(err instanceof Error ? err.message : 'Failed to book placement');
-    } finally {
-      setBooking(false);
-    }
-  };
-
-  const handleUnbook = async () => {
-    if (!adSlot) return;
-
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291'}/api/ad-slots/${adSlot.id}/unbook`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to reset booking');
-      }
-
-      setBookingSuccess(false);
-      setAdSlot({ ...adSlot, isAvailable: true });
-      setMessage('');
-    } catch (err) {
-      setBookingError(err instanceof Error ? err.message : 'Failed to reset booking');
-    }
-  };
-
-  if (loading) {
-    return <div className="py-12 text-center text-[--color-muted]">Loading...</div>;
-  }
-
-  if (error || !adSlot) {
-    return (
-      <div className="space-y-4">
-        <Link href="/marketplace" className="text-[--color-primary] hover:underline">
-          ← Back to Marketplace
-        </Link>
-        <div className="rounded border border-red-200 bg-red-50 p-4 text-red-600">
-          {error || 'Ad slot not found'}
-        </div>
-      </div>
-    );
-  }
+export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props) {
 
   return (
     <div className="space-y-6">
@@ -203,14 +65,7 @@ export function AdSlotDetail({ id }: Props) {
             >
               {adSlot.isAvailable ? '● Available' : '○ Currently Booked'}
             </span>
-            {!adSlot.isAvailable && !bookingSuccess && (
-              <button
-                onClick={handleUnbook}
-                className="ml-3 text-sm text-[--color-primary] underline hover:opacity-80"
-              >
-                Reset listing
-              </button>
-            )}
+            {!adSlot.isAvailable && <ResetButton adSlotId={adSlot.id} />}
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-[--color-primary]">
@@ -220,46 +75,16 @@ export function AdSlotDetail({ id }: Props) {
           </div>
         </div>
 
-        {adSlot.isAvailable && !bookingSuccess && (
-          <div className="mt-6 border-t border-[--color-border] pt-6">
-            <h2 className="mb-4 text-lg font-semibold">Request This Placement</h2>
-
-            {roleLoading ? (
-              <div className="py-4 text-center text-[--color-muted]">Loading...</div>
-            ) : roleInfo?.role === 'sponsor' && roleInfo?.sponsorId ? (
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-[--color-muted]">
-                    Your Company
-                  </label>
-                  <p className="text-[--color-foreground]">{roleInfo.name || user?.name}</p>
-                </div>
-                <div>
-                  <label
-                    htmlFor="message"
-                    className="mb-1 block text-sm font-medium text-[--color-muted]"
-                  >
-                    Message to Publisher (optional)
-                  </label>
-                  <textarea
-                    id="message"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Tell the publisher about your campaign goals..."
-                    className="w-full rounded-lg border border-[--color-border] bg-[--color-background] px-3 py-2 text-[--color-foreground] placeholder:text-[--color-muted] focus:border-[--color-primary] focus:outline-none focus:ring-1 focus:ring-[--color-primary]"
-                    rows={3}
-                  />
-                </div>
-                {bookingError && <p className="text-sm text-red-600">{bookingError}</p>}
-                <button
-                  onClick={handleBooking}
-                  disabled={booking}
-                  className="w-full rounded-lg bg-[--color-primary] px-4 py-3 font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50"
-                >
-                  {booking ? 'Booking...' : 'Book This Placement'}
-                </button>
-              </div>
-            ) : (
+        {adSlot.isAvailable && (
+          isSponsor ? (
+            <BookingPanel
+              adSlotId={adSlot.id}
+              sponsorId={roleInfo!.sponsorId!}
+              sponsorName={(roleInfo!.name ?? user?.name) || '-'}
+            />
+          ) : (
+            <div className="mt-6 border-t border-[--color-border] pt-6">
+              <h2 className="mb-4 text-lg font-semibold">Request This Placement</h2>
               <div>
                 <button
                   disabled
@@ -273,23 +98,8 @@ export function AdSlotDetail({ id }: Props) {
                     : 'Log in as a sponsor to request this placement'}
                 </p>
               </div>
-            )}
-          </div>
-        )}
-
-        {bookingSuccess && (
-          <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
-            <h3 className="font-semibold text-green-800">Placement Booked!</h3>
-            <p className="mt-1 text-sm text-green-700">
-              Your request has been submitted. The publisher will be in touch soon.
-            </p>
-            <button
-              onClick={handleUnbook}
-              className="mt-3 text-sm text-green-700 underline hover:text-green-800"
-            >
-              Remove Booking (reset for testing)
-            </button>
-          </div>
+            </div>
+          )
         )}
       </div>
     </div>

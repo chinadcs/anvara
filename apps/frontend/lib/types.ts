@@ -29,7 +29,7 @@ export interface AdSlot {
   basePrice: number;
   isAvailable: boolean;
   publisherId: string;
-  publisher?: { id: string; name: string };
+  publisher?: { id: string; name: string; website?: string };
 }
 
 export interface Placement {
@@ -50,7 +50,7 @@ export interface Placement {
   creativeId: string;
 }
 
-export type Stats = {
+export interface Stats {
   sponsors: number;
   publishers: number;
   activeCampaigns: number;
@@ -59,6 +59,6 @@ export type Stats = {
     totalImpressions: number;
     totalClicks: number;
     totalConversions: number;
-    avgCtr: string;
+    avgCtr: number;
   };
-};
+}

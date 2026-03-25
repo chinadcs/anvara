@@ -1,9 +1,5 @@
-'use client';
-
-import { getAdSlots } from '@/lib/api';
-import { AdSlot } from '@/lib/types';
+import type { AdSlot } from '@/lib/types';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
 const typeColors: Record<string, string> = {
   DISPLAY: 'bg-blue-100 text-blue-700',
@@ -12,26 +8,7 @@ const typeColors: Record<string, string> = {
   PODCAST: 'bg-orange-100 text-orange-700',
 };
 
-export function AdSlotGrid() {
-  const [adSlots, setAdSlots] = useState<AdSlot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getAdSlots()
-      .then(setAdSlots)
-      .catch(() => setError('Failed to load ad slots'))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return <div className="py-12 text-center text-[--color-muted]">Loading marketplace...</div>;
-  }
-
-  if (error) {
-    return <div className="rounded border border-red-200 bg-red-50 p-4 text-red-600">{error}</div>;
-  }
-
+export function AdSlotGrid({ adSlots }: { adSlots: AdSlot[] }) {
   if (adSlots.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-[--color-border] p-12 text-center text-[--color-muted]">

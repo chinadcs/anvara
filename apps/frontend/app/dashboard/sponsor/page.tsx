@@ -34,7 +34,16 @@ export default async function SponsorDashboard() {
     redirect('/');
   }
 
-  const campaigns = await getCampaigns(roleData.sponsorId!)
+  let campaigns;
+  try {
+    campaigns = await getCampaigns(roleData.sponsorId!);
+  } catch {
+    return (
+      <div className="rounded border border-red-200 bg-red-50 p-4 text-red-600">
+        Failed to load campaigns. Please try again later.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

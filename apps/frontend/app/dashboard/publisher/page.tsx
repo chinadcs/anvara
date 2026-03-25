@@ -1,6 +1,6 @@
 import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
-import { getAdSlots } from '@/lib/data/ad-slot-actions';
+import { getAdSlotsFromPublisher } from '@/lib/data/ad-slot-actions';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -34,7 +34,16 @@ export default async function PublisherDashboard() {
     redirect('/');
   }
 
-  const adSlots = await getAdSlots(roleData.publisherId!);
+  let adSlots;
+  try {
+    adSlots = await getAdSlotsFromPublisher(roleData.publisherId!);
+  } catch {
+    return (
+      <div className="rounded border border-red-200 bg-red-50 p-4 text-red-600">
+        Failed to load ad slots. Please try again later.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
