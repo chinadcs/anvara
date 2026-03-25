@@ -1,8 +1,23 @@
-import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
+import { getCampaigns } from '@/lib/data/campaign-actions';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { CampaignList } from './components/campaign-list';
+
+function CampaignsSkeleton() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-40 animate-pulse rounded-lg border border-[--color-border] bg-[--color-border]"
+        />
+      ))}
+    </div>
+  );
+}
 
 export default async function SponsorDashboard() {
   const session = await auth.api.getSession({
@@ -13,20 +28,23 @@ export default async function SponsorDashboard() {
     redirect('/login');
   }
 
-  // Verify user has 'sponsor' role
   const roleData = await getUserRole(session.user.id);
+
   if (roleData.role !== 'sponsor') {
     redirect('/');
   }
+
+  const campaigns = await getCampaigns(roleData.sponsorId!)
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">My Campaigns</h1>
-        {/* TODO: Add CreateCampaignButton here */}
       </div>
 
-      <CampaignList />
+      <Suspense fallback={<CampaignsSkeleton />}>
+        <CampaignList campaigns={campaigns} />
+      </Suspense>
     </div>
   );
 }
