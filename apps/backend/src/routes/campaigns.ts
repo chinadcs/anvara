@@ -1,21 +1,9 @@
 import { Router, type IRouter, type Response } from 'express';
 import { AuthRequest, requireAuth } from '../auth.js';
-import { prisma } from '../db.js';
+import { CampaignStatus, prisma } from '../db.js';
 import { getParam } from '../utils/helpers.js';
 
 const router: IRouter = Router();
-
-const VALID_STATUSES = [
-  'DRAFT',
-  'PENDING_REVIEW',
-  'APPROVED',
-  'ACTIVE',
-  'PAUSED',
-  'COMPLETED',
-  'CANCELLED',
-] as const;
-
-type ValidStatus = (typeof VALID_STATUSES)[number];
 
 interface CreateCampaignBody extends Omit<UpdateCampaignBody, 'status'> {
   name: string;
@@ -34,7 +22,7 @@ interface UpdateCampaignBody {
   endDate?: string;
   targetCategories?: string[];
   targetRegions?: string[];
-  status?: ValidStatus;
+  status?: CampaignStatus;
 }
 
 router.use(requireAuth);
@@ -330,10 +318,10 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    if (status !== undefined && !VALID_STATUSES.includes(status)) {
+    if (status !== undefined && !Object.values(CampaignStatus).includes(status)) {
       res
         .status(400)
-        .json({ error: `status must be one of: ${VALID_STATUSES.join(', ')}` });
+        .json({ error: `status must be one of: ${Object.values(CampaignStatus).join(', ')}` });
       return;
     }
 

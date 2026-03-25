@@ -1,15 +1,11 @@
 import { Router, type IRouter, type Response } from 'express';
 import { AuthRequest, requireAuth } from '../auth.js';
-import { prisma } from '../db.js';
+import { AdSlotType, prisma } from '../db.js';
 import { getParam } from '../utils/helpers.js';
 
 const router: IRouter = Router();
 
 router.use(requireAuth);
-
-const VALID_SLOT_TYPES = ['DISPLAY', 'VIDEO', 'NATIVE', 'NEWSLETTER', 'PODCAST'] as const;
-type AdSlotType = (typeof VALID_SLOT_TYPES)[number];
-
 interface CreateAdSlotBody {
   name: string;
   description?: string;
@@ -149,8 +145,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     return;
   }
 
-  if (!VALID_SLOT_TYPES.includes(type as AdSlotType)) {
-    res.status(400).json({ error: `type must be one of: ${VALID_SLOT_TYPES.join(', ')}` });
+  if (!Object.values(AdSlotType).includes(type)) {
+    res.status(400).json({ error: `type must be one of: ${Object.values(AdSlotType).join(', ')}` });
     return;
   }
 
@@ -234,8 +230,8 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
     return;
   }
 
-  if (type !== undefined && !VALID_SLOT_TYPES.includes(type as AdSlotType)) {
-    res.status(400).json({ error: `type must be one of: ${VALID_SLOT_TYPES.join(', ')}` });
+  if (type !== undefined && !Object.values(AdSlotType).includes(type)) {
+    res.status(400).json({ error: `type must be one of: ${Object.values(AdSlotType).join(', ')}` });
     return;
   }
 
