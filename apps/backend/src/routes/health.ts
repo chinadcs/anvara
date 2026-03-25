@@ -1,4 +1,4 @@
-import { Router, type Request, type Response, type IRouter } from 'express';
+import { Router, type IRouter, type Request, type Response } from 'express';
 import { prisma } from '../db.js';
 
 const router: IRouter = Router();
@@ -14,6 +14,7 @@ router.get('/', async (_req: Request, res: Response) => {
       database: 'connected',
     });
   } catch (error) {
+    console.error('Health check failed:', error);
     res.status(503).json({
       status: 'error',
       timestamp: new Date().toISOString(),
