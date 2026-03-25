@@ -1,8 +1,8 @@
 // Seed script for populating the database with sample data
-import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hashPassword } from 'better-auth/crypto';
 import pg from 'pg';
+import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const connectionString = process.env.DATABASE_URL!;
 if (!connectionString) {
@@ -241,7 +241,17 @@ async function main() {
   });
 
   // Create 20 ad slots with variety
-  const adSlots = [
+  const adSlots: Array<{
+    name: string;
+    description: string;
+    type: 'DISPLAY' | 'PODCAST' | 'NEWSLETTER' | 'VIDEO';
+    position: string;
+    basePrice: number;
+    publisherId: string;
+    isAvailable: boolean;
+    width?: number;
+    height?: number;
+  }> = [
     // Dev Blog Daily slots
     {
       name: 'Header Banner',
