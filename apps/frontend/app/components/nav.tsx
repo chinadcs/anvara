@@ -1,23 +1,20 @@
-// FILE: app/components/nav.tsx
-// ROLE: Server Component
-// CHANGE: removed useEffect role-fetch and authClient.useSession(); now fetches session + role
-//         server-side; logout extracted to LogoutButton client component
-
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
-import { LogoutButton } from './logout-button';
+import { NavAuth } from './nav-auth';
 
 export async function Nav() {
   const session = await auth.api.getSession({ headers: await headers() });
-  const user = session?.user;
+  const user = session?.user ?? null;
 
   let role: string | null = null;
   if (user?.id) {
     const roleData = await getUserRole(user.id);
     role = roleData.role;
   }
+
+  const initialUser = user ? { id: user.id, name: user.name } : null;
 
   return (
     <header className="border-b border-[--color-border]">
@@ -34,38 +31,7 @@ export async function Nav() {
             Marketplace
           </Link>
 
-          {user && role === 'sponsor' && (
-            <Link
-              href="/dashboard/sponsor"
-              className="text-[--color-muted] hover:text-[--color-foreground]"
-            >
-              My Campaigns
-            </Link>
-          )}
-          {user && role === 'publisher' && (
-            <Link
-              href="/dashboard/publisher"
-              className="text-[--color-muted] hover:text-[--color-foreground]"
-            >
-              My Ad Slots
-            </Link>
-          )}
-
-          {user ? (
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-[--color-muted]">
-                {user.name} {role && `(${role})`}
-              </span>
-              <LogoutButton />
-            </div>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded bg-[--color-primary] px-4 py-2 text-sm text-white hover:bg-[--color-primary-hover]"
-            >
-              Login
-            </Link>
-          )}
+          <NavAuth initialUser={initialUser} initialRole={role} />
         </div>
       </nav>
     </header>
