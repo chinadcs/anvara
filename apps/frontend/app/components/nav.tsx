@@ -2,7 +2,7 @@
 
 import { authClient } from '@/auth-client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
 
@@ -15,18 +15,21 @@ export function Nav() {
 
   // TODO: Convert to server component and fetch role server-side
   // Fetch user role from backend when user is logged in
+  const fetchRole = useCallback(() => {
+    if (!user?.id) return;
+
+    fetch(`${API_URL}/api/auth/role/${user.id}`,)
+      .then((res) => res.json())
+      .then((data) => setRole(data.role))
+      .catch((err) => {
+        if (err.name !== 'AbortError') setRole(null);
+      });
+
+  }, [user]);
+
   useEffect(() => {
-    if (user?.id) {
-      fetch(
-        `${API_URL}/api/auth/role/${user.id}`
-      )
-        .then((res) => res.json())
-        .then((data) => setRole(data.role))
-        .catch(() => setRole(null));
-    } else {
-      setRole(null);
-    }
-  }, [user?.id]);
+    return fetchRole();
+  }, [fetchRole]);
 
   // TODO: Add active link styling using usePathname() from next/navigation
   // The current page's link should be highlighted differently
