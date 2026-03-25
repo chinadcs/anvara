@@ -13,6 +13,12 @@ export interface Campaign {
   endDate: string;
   sponsorId: string;
   sponsor?: { id: string; name: string };
+  cpmRate?: number;
+  cpcRate?: number;
+  targetCategories: string[];
+  targetRegions: string[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface AdSlot {
@@ -33,4 +39,26 @@ export interface Placement {
   status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
   campaignId: string;
   adSlotId: string;
+  conversions: number;
+  agreedPrice: number;
+  publisherId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  startDate: Date;
+  endDate: Date;
+  pricingModel: 'CPM' | 'CPC' | 'CPA' | 'FLAT_RATE';
+  creativeId: string;
 }
+
+export type Stats = {
+  sponsors: number;
+  publishers: number;
+  activeCampaigns: number;
+  totalPlacements: number;
+  metrics: {
+    totalImpressions: number;
+    totalClicks: number;
+    totalConversions: number;
+    avgCtr: string;
+  };
+};

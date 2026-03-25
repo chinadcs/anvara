@@ -3,8 +3,7 @@
 // Format a price for display
 // FIXME: 'price' has implicit 'any' type - should be 'number'
 // BUG: unusedFormatter is declared but never used
-export function formatPrice(price: any, locale = 'en-US') {
-  const unusedFormatter = new Intl.NumberFormat(locale);
+export function formatPrice(price: number, locale = 'en-US') {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'USD',
@@ -13,9 +12,12 @@ export function formatPrice(price: any, locale = 'en-US') {
 
 // Debounce function for search inputs
 // FIXME: Multiple 'any' types - fn should be typed, return type should be specified
-export function debounce(fn: any, delay: number) {
-  let timeoutId: any;
-  return (...args: any[]) => {
+export function debounce<T extends (...args: Parameters<T>) => ReturnType<T>>(
+  fn: T,
+  delay: number
+) {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<T>) => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => fn(...args), delay);
   };
@@ -23,8 +25,8 @@ export function debounce(fn: any, delay: number) {
 
 // Parse query string parameters
 // FIXME: Return type uses 'any' - should be Record<string, string>
-export function parseQueryString(queryString: string): Record<string, any> {
-  const params: any = {};
+export function parseQueryString(queryString: string): Record<string, string> {
+  const params: Record<string, string> = {};
   const searchParams = new URLSearchParams(queryString);
 
   searchParams.forEach((value, key) => {
@@ -40,14 +42,13 @@ export const isClient = typeof window !== 'undefined';
 // Truncate text with ellipsis
 // BUG: unusedCheck is declared but never used
 export function truncate(text: string, maxLength: number): string {
-  const unusedCheck = text.length > maxLength;
   if (text.length <= maxLength) return text;
   return text.slice(0, maxLength) + '...';
 }
 
 // Class name helper (simple cn alternative)
 // FIXME: 'classes' should be typed more strictly
-export function cn(...classes: any[]): string {
+export function cn(...classes: string[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -62,24 +63,25 @@ export function deepClone<T>(obj: T): T {
 }
 
 // Logger that only logs in development
-// FIXME: Logger methods use 'any' - should be typed as 'unknown'
+const { log, error, warn } = console;
+
 export const logger = {
-  log: (...args: any[]) => {
+  log: (...args: unknown[]) => {
     if (process.env.NODE_ENV === 'development') {
-      console.log('[App]', ...args);
+      log('[App]', ...args);
     }
   },
-  error: (...args: any[]) => {
-    console.error('[App Error]', ...args);
+  error: (...args: unknown[]) => {
+    error('[App Error]', ...args);
   },
-  warn: (...args: any[]) => {
-    console.warn('[App Warning]', ...args);
+  warn: (...args: unknown[]) => {
+    warn('[App Warning]', ...args);
   },
 };
 
 // TODO: Add a proper date formatting utility
 // BUG: Doesn't handle timezone or invalid dates
-export function formatRelativeTime(date: any): string {
+export function formatRelativeTime(date: Date | string): string {
   const now = new Date();
   const then = new Date(date);
   const diff = now.getTime() - then.getTime();

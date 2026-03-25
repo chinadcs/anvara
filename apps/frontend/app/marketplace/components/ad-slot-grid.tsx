@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { getAdSlots } from '@/lib/api';
+import { AdSlot } from '@/lib/types';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 const typeColors: Record<string, string> = {
   DISPLAY: 'bg-blue-100 text-blue-700',
@@ -12,7 +13,7 @@ const typeColors: Record<string, string> = {
 };
 
 export function AdSlotGrid() {
-  const [adSlots, setAdSlots] = useState<any[]>([]);
+  const [adSlots, setAdSlots] = useState<AdSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

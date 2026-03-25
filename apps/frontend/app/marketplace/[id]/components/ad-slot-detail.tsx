@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { getAdSlot } from '@/lib/api';
 import { authClient } from '@/auth-client';
+import { getAdSlot } from '@/lib/api';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 interface AdSlot {
   id: string;
@@ -138,7 +138,7 @@ export function AdSlotDetail({ id }: Props) {
       setAdSlot({ ...adSlot, isAvailable: true });
       setMessage('');
     } catch (err) {
-      console.error('Failed to unbook:', err);
+      setBookingError(err instanceof Error ? err.message : 'Failed to reset booking');
     }
   };
 
