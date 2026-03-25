@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import './globals.css';
+import type { ReactNode } from 'react';
 import { Nav } from './components/nav';
+import './globals.css';
 
 // TODO: Add ErrorBoundary wrapper for graceful error handling
 // TODO: Consider adding a loading.tsx for Suspense boundaries
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   // Missing: openGraph, twitter, icons, viewport, etc.
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   // HINT: If using React Query, you would wrap children with QueryClientProvider here
   // See: https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr
   return (

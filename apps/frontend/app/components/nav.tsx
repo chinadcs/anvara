@@ -1,8 +1,10 @@
 'use client';
 
+import { authClient } from '@/auth-client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { authClient } from '@/auth-client';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
 
 type UserRole = 'sponsor' | 'publisher' | null;
 
@@ -16,7 +18,7 @@ export function Nav() {
   useEffect(() => {
     if (user?.id) {
       fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291'}/api/auth/role/${user.id}`
+        `${API_URL}/api/auth/role/${user.id}`
       )
         .then((res) => res.json())
         .then((data) => setRole(data.role))
