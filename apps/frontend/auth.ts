@@ -16,7 +16,7 @@ export const auth = betterAuth({
   },
   plugins: [],
   advanced: {
-    disableCSRFCheck: true,
+    disableCSRFCheck: false,
   },
 });
 
