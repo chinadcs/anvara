@@ -108,7 +108,7 @@ const config: Config = {
         md: '0 4px 16px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.04)',
         lg: '0 8px 32px rgba(0,0,0,0.09), 0 2px 8px rgba(0,0,0,0.04)',
         card: '0 2px 12px rgba(0,0,0,0.06)',
-        orange: '0 8px 24px rgba(241,90,36,0.35)',
+        orange: '0 8px 24px rgba(241, 90, 36, 0.35);',
       },
       maxWidth: {
         container: '1100px',

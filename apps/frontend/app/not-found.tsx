@@ -15,7 +15,6 @@ export default function NotFound() {
         transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
         className="text-center max-w-md"
       >
-        {/* 404 icon / decorative element */}
         <div className="mb-8">
           <span className="inline-block text-8xl font-display font-extrabold text-primary tracking-tighter">
             404

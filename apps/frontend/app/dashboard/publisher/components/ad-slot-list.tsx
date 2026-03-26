@@ -179,7 +179,6 @@ export function AdSlotList({ adSlots }: AdSlotListProps) {
               </button>
             </div>
 
-            {/* Form */}
             <div className="flex-1 overflow-y-auto p-8">
               <AdSlotForm item={editingSlot} onClose={() => setEditingId(null)} />
             </div>
