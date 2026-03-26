@@ -1,7 +1,9 @@
 'use client';
 
 import { useAuth } from '@/app/components/auth-context';
+import { useToast } from '@/app/components/toast';
 import { authClient } from '@/auth-client';
+import { AnalyticsEvents, trackEvent } from '@/lib/analytics';
 import { getUserRole } from '@/lib/auth-helpers';
 import { logger } from '@/lib/utils';
 import { ArrowRight, LayoutGrid, Megaphone } from 'lucide-react';
@@ -11,6 +13,7 @@ import React, { useState } from 'react';
 export default function LoginPage() {
   const router = useRouter();
   const { setUser, setRole } = useAuth();
+  const { success, error: toastError } = useToast();
   const [userRole, setUserRole] = useState<'sponsor' | 'publisher'>('sponsor');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -26,7 +29,9 @@ export default function LoginPage() {
     const { data, error: signInError } = await authClient.signIn.email({ email, password });
 
     if (signInError) {
-      setError(signInError.message || 'Login failed');
+      const msg = signInError.message || 'Login failed';
+      setError(msg);
+      toastError(msg, 'Sign in failed');
       setLoading(false);
       return;
     }
@@ -42,13 +47,13 @@ export default function LoginPage() {
 
         setUser(data.user);
         setRole(res.role);
+        trackEvent(AnalyticsEvents.LOGIN, { role: res.role ?? '' });
 
-        if (res.role === 'sponsor') destination = '/dashboard/sponsor';
-        else if (res.role === 'publisher') destination = '/dashboard/publisher';
       }
 
       // Bust the Next.js router cache so server components (Nav, layout)
       // re-run with the fresh session cookie before navigating.
+      success(`Signed in as ${userRole}.`, 'Welcome back!');
       router.refresh();
       router.push(destination);
     } catch {
