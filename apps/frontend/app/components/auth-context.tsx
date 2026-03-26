@@ -1,4 +1,3 @@
-// components/auth-provider.tsx
 'use client';
 
 import { User } from '@/auth';
