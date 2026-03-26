@@ -1,19 +1,21 @@
 'use client';
 
+import { useAuth } from '@/app/components/auth-context';
 import { authClient } from '@/auth-client';
+import { getUserRole } from '@/lib/auth-helpers';
+import { logger } from '@/lib/utils';
+import { ArrowRight, LayoutGrid, Megaphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
-
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState<'sponsor' | 'publisher'>('sponsor');
+  const { setUser, setRole } = useAuth();
+  const [userRole, setUserRole] = useState<'sponsor' | 'publisher'>('sponsor');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Auto-fill credentials based on selected role
-  const email = role === 'sponsor' ? 'sponsor@example.com' : 'publisher@example.com';
+  const email = userRole === 'sponsor' ? 'sponsor@example.com' : 'publisher@example.com';
   const password = 'password';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -21,85 +23,138 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    // Use Better Auth signIn.email with proper callbacks
-    const { error: signInError } = await authClient.signIn.email(
-      {
-        email,
-        password,
-      },
-      {
-        onRequest: () => {
-          setLoading(true);
-        },
-        onSuccess: async (ctx) => {
-          // Fetch user role to determine redirect
-          try {
-            const userId = ctx.data?.user?.id;
-            if (userId) {
-              const roleRes = await fetch(`${API_URL}/api/auth/role/${userId}`);
-              const roleData = await roleRes.json();
-              if (roleData.role === 'sponsor') {
-                router.push('/dashboard/sponsor');
-              } else if (roleData.role === 'publisher') {
-                router.push('/dashboard/publisher');
-              } else {
-                router.push('/');
-              }
-            } else {
-              router.push('/');
-            }
-          } catch {
-            router.push('/');
-          }
-        },
-        onError: (ctx) => {
-          setError(ctx.error.message || 'Login failed');
-          setLoading(false);
-        },
-      }
-    );
+    const { data, error: signInError } = await authClient.signIn.email({ email, password });
 
-    // Handle any errors not caught by onError callback
     if (signInError) {
       setError(signInError.message || 'Login failed');
       setLoading(false);
+      return;
+    }
+
+    try {
+      const userId = data?.user?.id;
+      let destination = '/';
+
+      if (userId) {
+        const res = await getUserRole(userId);
+
+        logger.log('Login role response:', res);
+
+        setUser(data.user);
+        setRole(res.role);
+
+        if (res.role === 'sponsor') destination = '/dashboard/sponsor';
+        else if (res.role === 'publisher') destination = '/dashboard/publisher';
+      }
+
+      // Bust the Next.js router cache so server components (Nav, layout)
+      // re-run with the fresh session cookie before navigating.
+      router.refresh();
+      router.push(destination);
+    } catch {
+      router.refresh();
+      router.push('/');
     }
   };
 
+  const isSponsor = userRole === 'sponsor';
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[--color-background]">
-      <div className="w-full max-w-md rounded-lg border border-[--color-border] p-6 shadow-sm">
-        <h1 className="mb-6 text-2xl font-bold">Login to Anvara</h1>
-
-        {error && (
-          <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-red-600">
-            {error}
+    <div className="min-h-[70vh] flex items-center justify-center p-4">
+      <div className="w-full max-w-105 flex flex-col gap-6 animate-scale-in">
+        <div className="text-center">
+          <div className="inline-flex items-center gap-1.5 bg-primary-light border border-primary-muted rounded-full px-3.5 py-1 mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            <span className="text-[0.7rem] font-semibold tracking-wider uppercase text-primary">
+              Welcome back
+            </span>
           </div>
-        )}
+          <h1 className="font-display text-[1.75rem] font-extrabold tracking-tight text-text-primary mb-2">
+            Sign in to Anvara
+          </h1>
+          <p className="text-sm text-text-secondary">
+            Select your role to continue
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-[--color-foreground]">
-              Quick Login As
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as 'sponsor' | 'publisher')}
-              className="mt-1 w-full rounded border border-[--color-border] bg-white px-3 py-2 text-gray-900"
+        <div className="bg-white border border-border rounded-xl p-8 shadow-md">
+          {error && (
+            <div
+              role="alert"
+              className="bg-error-bg border border-red-300 rounded-md p-3 text-sm text-error mb-5"
             >
-              <option value="sponsor">Sponsor (sponsor@example.com)</option>
-              <option value="publisher">Publisher (publisher@example.com)</option>
-            </select>
-          </div>
+              {error}
+            </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-[--color-primary] px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            {loading ? 'Logging in...' : `Login as ${role === 'sponsor' ? 'Sponsor' : 'Publisher'}`}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-text-primary">Sign in as</span>
+              <div className="grid grid-cols-2 gap-1 bg-bg border border-border rounded-md p-1">
+                {(['sponsor', 'publisher'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setUserRole(r)}
+                    className={`
+                      py-3 cursor-pointer rounded-[calc(var(--radius-md)-2px)] font-semibold text-sm
+                      transition-all duration-150
+                      flex items-center justify-center gap-1.5
+                      ${userRole === r
+                        ? 'bg-white text-primary shadow-lg'
+                        : 'bg-transparent text-text-tertiary hover:bg-white/50'
+                      }
+                    `}
+                  >
+                    {r === 'sponsor'
+                      ? <Megaphone size={14} strokeWidth={2} />
+                      : <LayoutGrid size={14} strokeWidth={2} />
+                    }
+                    {r === 'sponsor' ? 'Sponsor' : 'Publisher'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-bg border border-border rounded-md p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-text-tertiary">Email</span>
+                <span className="text-sm font-medium text-text-secondary font-mono">
+                  {email}
+                </span>
+              </div>
+              <div className="h-px bg-border" />
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-text-tertiary">Password</span>
+                <span className="text-sm font-medium text-text-secondary font-mono tracking-wider">
+                  ••••••••
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex cursor-pointer items-center gap-1.5 bg-primary text-white w-full px-4 py-4 text-sm font-semibold rounded-md justify-center transition-colors duration-150 hover:bg-primary-hover hover:shadow-orange hover:translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  Signing in…
+                </>
+              ) : (
+                <>
+                  Continue as {isSponsor ? 'Sponsor' : 'Publisher'}
+                  <ArrowRight size={15} strokeWidth={2} />
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+
+        <p className="text-center text-xs text-text-tertiary">
+          Demo credentials are pre-filled — no registration needed.
+        </p>
       </div>
     </div>
   );
