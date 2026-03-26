@@ -48,6 +48,10 @@ export interface Placement {
   endDate: Date;
   pricingModel: 'CPM' | 'CPC' | 'CPA' | 'FLAT_RATE';
   creativeId: string;
+  campaign?: { id: string; name: string };
+  creative?: { id: string; name: string; type: string };
+  adSlot?: { id: string; name: string; type: string };
+  publisher?: { id: string; name: string };
 }
 
 export interface Stats {
@@ -61,4 +65,29 @@ export interface Stats {
     totalConversions: number;
     avgCtr: number;
   };
+}
+
+export interface PublisherStats {
+  totalAdSlots: number;
+  activeAdSlots: number;
+  totalImpressions: number;
+  totalClicks: number;
+  totalConversions: number;
+  totalRevenue: number;
+  meanCpm: string;
+  meanCpc: string;
+  meanCpa: string;
+}
+
+export interface SponsorStats {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  totalSpent: number;
+  remainingBudget: number;
+  totalImpressions: number;
+  totalClicks: number;
+  totalConversions: number;
+  meanCpm: string;
+  meanCpc: string;
+  meanCpa: string;
 }

@@ -1,41 +1,87 @@
-// Simple API client
-// FIXME: This client has no error response parsing - when API returns { error: "..." },
-// we should extract and throw that message instead of generic "API request failed"
+// Simple API client with comprehensive error handling
+// Handles error responses, network errors, and edge cases
 
 import { RequestInit } from 'next/dist/server/web/spec-extension/request';
-import { AdSlot, Campaign, Placement, Stats } from './types';
-
-// TODO: Add authentication token to requests
-// Hint: Include credentials: 'include' for cookie-based auth, or
-// add Authorization header for token-based auth
+import { Placement, Stats } from './types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
+const DEFAULT_TIMEOUT = 30000; // 30 seconds
 
-export async function api<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${endpoint}`, {
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    ...options,
-  });
-  if (!res.ok) throw new Error('API request failed');
-  return res.json();
+// Custom error class for API errors
+export class APIError extends Error {
+  constructor(
+    public status: number,
+    public statusText: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'APIError';
+  }
 }
 
-// Campaigns
-export const getCampaigns = (sponsorId?: string) =>
-  api<Campaign[]>(sponsorId ? `/api/campaigns?sponsorId=${sponsorId}` : '/api/campaigns');
-export const getCampaign = (id: string) => api<Campaign>(`/api/campaigns/${id}`);
-export const createCampaign = (data: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt'>) =>
-  api('/api/campaigns', { method: 'POST', body: JSON.stringify(data) });
-// TODO: Add updateCampaign and deleteCampaign functions
+// Helper to parse error responses
+async function parseErrorResponse(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    // Handle common error response formats
+    if (typeof data.error === 'string') return data.error;
+    if (typeof data.message === 'string') return data.message;
+    if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+      return data.errors[0].message || data.errors[0];
+    }
+  } catch {
+    // Response is not JSON, use default message
+  }
 
-// Ad Slots
-export const getAdSlots = (publisherId?: string) =>
-  api<AdSlot[]>(publisherId ? `/api/ad-slots?publisherId=${publisherId}` : '/api/ad-slots');
-export const getAdSlot = (id: string) => api<AdSlot>(`/api/ad-slots/${id}`);
-export const createAdSlot = (
-  data: Pick<AdSlot, 'publisherId' | 'type' | 'name' | 'basePrice' | 'description'>
-) => api('/api/ad-slots', { method: 'POST', body: JSON.stringify(data) });
-// TODO: Add updateAdSlot, deleteAdSlot functions
+  return `${res.status} ${res.statusText}`;
+}
+
+// Main API function with error handling and timeout
+export async function api<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT);
+
+  try {
+    const res = await fetch(`${API_URL}${endpoint}`, {
+      headers: { 'Content-Type': 'application/json', ...options?.headers },
+      ...options,
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const errorMessage = await parseErrorResponse(res);
+      throw new APIError(res.status, res.statusText, errorMessage);
+    }
+
+    const contentType = res.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      throw new Error('Invalid response format: expected JSON');
+    }
+
+    return res.json();
+  } catch (error) {
+    // Handle abort/timeout
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('Request timeout: server took too long to respond');
+    }
+
+    // Re-throw API errors as-is
+    if (error instanceof APIError) {
+      throw error;
+    }
+
+    // Handle network errors
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Network error: unable to connect to server');
+    }
+
+    // Re-throw other errors
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 // Placements
 export const getPlacements = () => api<Placement[]>('/api/placements');

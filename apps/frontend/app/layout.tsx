@@ -1,9 +1,12 @@
 import { getServerSession, getUserRole } from '@/lib/auth-helpers';
+import { GoogleAnalytics } from '@next/third-parties/google';
 import type { Metadata } from 'next';
 import { DM_Sans, Syne } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AnalyticsProvider } from './components/analytics-provider';
 import { AuthProvider } from './components/auth-context';
 import { Nav } from './components/nav';
+import { ToastProvider } from './components/toast';
 import './globals.css';
 
 const syne = Syne({
@@ -101,13 +104,20 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
       </head>
       <body className="min-h-screen">
+        {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+        )}
         <AuthProvider
           initialUser={user}
           initialRole={userRole}
           initialSponsorId={userSponsorId}
           initialPublisherId={userPublisherId}>
-          <Nav />
-          <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
+          <AnalyticsProvider>
+            <ToastProvider>
+              <Nav />
+              <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
+            </ToastProvider>
+          </AnalyticsProvider>
         </AuthProvider>
       </body>
     </html>
