@@ -1,5 +1,10 @@
 'use client';
 
+import { Calendar, CheckCircle2, FileText, Pause, Pencil, Play, Trash2, TrendingUp } from 'lucide-react';
+import React from 'react';
+import { useFormStatus } from 'react-dom';
+import { deleteCampaign } from '../actions';
+
 interface CampaignCardProps {
   campaign: {
     id: string;
@@ -11,55 +16,137 @@ interface CampaignCardProps {
     startDate: string;
     endDate: string;
   };
+  onEdit?: () => void;
 }
 
-const statusColors: Record<string, string> = {
-  DRAFT: 'bg-gray-100 text-gray-600',
-  ACTIVE: 'bg-green-100 text-green-700',
-  PAUSED: 'bg-yellow-100 text-yellow-700',
-  COMPLETED: 'bg-blue-100 text-blue-700',
+const statusConfig: Record<string, {
+  bg: string;
+  color: string;
+  icon: React.ReactNode;
+  label: string
+}> = {
+  DRAFT: { bg: 'bg-zinc-100 dark:bg-zinc-800', color: 'text-zinc-700 dark:text-zinc-300', icon: <FileText size={11} strokeWidth={2.5} />, label: 'Draft' },
+  ACTIVE: { bg: 'bg-emerald-100 dark:bg-emerald-950', color: 'text-emerald-700 dark:text-emerald-400', icon: <Play size={11} strokeWidth={2.5} />, label: 'Active' },
+  PAUSED: { bg: 'bg-amber-100 dark:bg-amber-950', color: 'text-amber-700 dark:text-amber-400', icon: <Pause size={11} strokeWidth={2.5} />, label: 'Paused' },
+  COMPLETED: { bg: 'bg-blue-100 dark:bg-blue-950', color: 'text-blue-700 dark:text-blue-400', icon: <CheckCircle2 size={11} strokeWidth={2.5} />, label: 'Completed' },
 };
 
-export function CampaignCard({ campaign }: CampaignCardProps) {
-  const progress =
-    campaign.budget > 0 ? (Number(campaign.spent) / Number(campaign.budget)) * 100 : 0;
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+}
+
+function DeleteButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      title="Delete"
+      className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors ${pending
+        ? 'text-zinc-400 cursor-not-allowed'
+        : 'text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700'
+        }`}
+    >
+      <Trash2 size={13} strokeWidth={2} />
+      {pending ? 'Deleting…' : 'Delete'}
+    </button>
+  );
+}
+
+export function CampaignCard({ campaign, onEdit }: CampaignCardProps) {
+  const progress = campaign.budget > 0 ? (Number(campaign.spent) / Number(campaign.budget)) * 100 : 0;
+  const clamped = Math.min(progress, 100);
+  const status = statusConfig[campaign.status] ?? statusConfig.DRAFT;
+
+  const progressColor = clamped > 80
+    ? 'bg-red-500'
+    : clamped > 50
+      ? 'bg-amber-500'
+      : 'bg-orange-600';
 
   return (
-    <div className="rounded-lg border border-[--color-border] p-4">
-      <div className="mb-2 flex items-start justify-between">
-        <h3 className="font-semibold">{campaign.name}</h3>
-        <span
-          className={`rounded px-2 py-0.5 text-xs ${statusColors[campaign.status] || 'bg-gray-100'}`}
-        >
-          {campaign.status}
-        </span>
-      </div>
+    <div className="bg-white cursor-pointer dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md hover:-translate-y-1 transition-transform">
+      <div className="p-6 flex flex-col flex-1 gap-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-display text-lg font-bold leading-tight tracking-tight text-zinc-900 dark:text-white flex-1">
+            {campaign.name}
+          </h3>
 
-      {campaign.description && (
-        <p className="mb-3 text-sm text-[--color-muted] line-clamp-2">{campaign.description}</p>
-      )}
-
-      <div className="mb-2">
-        <div className="flex justify-between text-sm">
-          <span className="text-[--color-muted]">Budget</span>
-          <span>
-            ${Number(campaign.spent).toLocaleString()} / ${Number(campaign.budget).toLocaleString()}
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-widest shrink-0 ${status.bg} ${status.color}`}>
+            {status.icon}
+            {status.label}
           </span>
         </div>
-        <div className="mt-1 h-1.5 rounded-full bg-gray-200">
-          <div
-            className="h-1.5 rounded-full bg-[--color-primary]"
-            style={{ width: `${Math.min(progress, 100)}%` }}
-          />
+
+        {campaign.description && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
+            {campaign.description}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-3 mt-auto">
+          <div className="flex justify-between items-center">
+            <span className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium">
+              <TrendingUp size={13} strokeWidth={2} />
+              Budget spent
+            </span>
+            <span className="text-sm font-semibold text-zinc-900 dark:text-white">
+              ${Number(campaign.spent).toLocaleString()}
+              <span className="text-zinc-500 font-normal"> / ${Number(campaign.budget).toLocaleString()}</span>
+            </span>
+          </div>
+
+          <div className="h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-700 ${progressColor}`}
+              style={{ width: `${clamped}%` }}
+            />
+          </div>
+
+          <span className="text-xs text-zinc-500">
+            {clamped.toFixed(0)}% used
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-auto">
+          <Calendar size={14} strokeWidth={2} className="text-zinc-400" />
+          <span className="text-xs text-zinc-500">
+            {formatDate(campaign.startDate)}
+          </span>
+          <span className="text-xs text-zinc-300 dark:text-zinc-700">→</span>
+          <span className="text-xs text-zinc-500">
+            {formatDate(campaign.endDate)}
+          </span>
         </div>
       </div>
 
-      <div className="text-xs text-[--color-muted]">
-        {new Date(campaign.startDate).toLocaleDateString()} -{' '}
-        {new Date(campaign.endDate).toLocaleDateString()}
-      </div>
+      <div className="border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-6 py-4 flex items-center justify-end gap-3">
+        <button
+          onClick={onEdit}
+          className="inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-white rounded-2xl transition-all active:scale-[0.97]"
+        >
+          <Pencil size={13} strokeWidth={2} />
+          Edit
+        </button>
 
-      {/* TODO: Add edit/view buttons */}
+        <div className="w-px h-4 bg-zinc-200 dark:bg-zinc-800" />
+
+        <form
+          action={async (formData) => { await deleteCampaign(formData); }}
+          onSubmit={(e) => {
+            if (!window.confirm('Delete this campaign? This cannot be undone.')) {
+              e.preventDefault();
+            }
+          }}
+        >
+          <input type="hidden" name="id" value={campaign.id} />
+          <DeleteButton />
+        </form>
+      </div>
     </div>
   );
 }
