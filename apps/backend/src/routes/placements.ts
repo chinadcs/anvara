@@ -9,16 +9,18 @@ router.use(requireAuth);
 // GET /api/placements - List placements
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { publisherId } = req.user!;
+    const { publisherId, sponsorId } = req.user!;
 
-    if (!publisherId) {
-      return res.status(403).json({ error: 'Only publishers can access placements' });
+    if (!publisherId && !sponsorId) {
+      return res.status(403).json({ error: 'Access denied' });
     }
 
+    const where = publisherId
+      ? { publisherId }
+      : { campaign: { sponsorId } };
+
     const placements = await prisma.placement.findMany({
-      where: {
-        publisherId,
-      },
+      where,
       include: {
         campaign: { select: { id: true, name: true } },
         creative: { select: { id: true, name: true, type: true } },
@@ -37,18 +39,19 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
 router.get('/:adSlotId', async (req: AuthRequest, res: Response) => {
   try {
-    const { publisherId } = req.user!;
+    const { publisherId, sponsorId } = req.user!;
     const adSlotId = getParam(req.params.adSlotId);
 
-    if (!publisherId) {
-      return res.status(403).json({ error: 'Only publishers can access placements' });
+    if (!publisherId && !sponsorId) {
+      return res.status(403).json({ error: 'Access denied' });
     }
 
+    const where = publisherId
+      ? { adSlotId, publisherId }
+      : { adSlotId, campaign: { sponsorId } };
+
     const placements = await prisma.placement.findMany({
-      where: {
-        adSlotId,
-        publisherId,
-      },
+      where,
       include: {
         campaign: { select: { id: true, name: true } },
         creative: { select: { id: true, name: true, type: true } },
