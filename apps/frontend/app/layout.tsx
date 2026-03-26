@@ -4,7 +4,6 @@ import { DM_Sans, Syne } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { AuthProvider } from './components/auth-context';
 import { Nav } from './components/nav';
-import { ThemeProvider } from './components/theme-provider';
 import './globals.css';
 
 const syne = Syne({
@@ -102,16 +101,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
       </head>
       <body className="min-h-screen">
-        <ThemeProvider>
-          <AuthProvider
-            initialUser={user}
-            initialRole={userRole}
-            initialSponsorId={userSponsorId}
-            initialPublisherId={userPublisherId}>
-            <Nav />
-            <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider
+          initialUser={user}
+          initialRole={userRole}
+          initialSponsorId={userSponsorId}
+          initialPublisherId={userPublisherId}>
+          <Nav />
+          <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
+        </AuthProvider>
       </body>
     </html>
   );
