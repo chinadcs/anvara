@@ -1,3 +1,8 @@
+'use server';
+
+import { auth } from '@/auth';
+import { headers } from 'next/dist/server/request/headers';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
 
 export type UserRole = 'sponsor' | 'publisher' | null;
@@ -25,4 +30,11 @@ export async function getUserRole(userId: string): Promise<RoleData> {
   } catch {
     return { role: null };
   }
+}
+
+export async function getServerSession() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  return session;
 }

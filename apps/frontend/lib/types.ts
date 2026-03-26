@@ -8,7 +8,7 @@ export interface Campaign {
   description?: string;
   budget: number;
   spent: number;
-  status: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  status: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'APPROVED';
   startDate: string;
   endDate: string;
   sponsorId: string;
