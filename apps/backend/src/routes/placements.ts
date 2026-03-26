@@ -1,27 +1,53 @@
-import { Router, type IRouter, type Request, type Response } from 'express';
+import { Router, type IRouter, type Response } from 'express';
+import { AuthRequest, requireAuth } from '../auth.js';
 import { prisma } from '../db.js';
 import { getParam } from '../utils/helpers.js';
 
 const router: IRouter = Router();
 
+router.use(requireAuth);
 // GET /api/placements - List placements
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { campaignId, publisherId, status } = req.query;
+    const { publisherId } = req.user!;
+
+    if (!publisherId) {
+      return res.status(403).json({ error: 'Only publishers can access placements' });
+    }
 
     const placements = await prisma.placement.findMany({
       where: {
-        ...(campaignId && { campaignId: getParam(campaignId) }),
-        ...(publisherId && { publisherId: getParam(publisherId) }),
-        ...(status && {
-          status: status as string as
-            | 'PENDING'
-            | 'APPROVED'
-            | 'REJECTED'
-            | 'ACTIVE'
-            | 'PAUSED'
-            | 'COMPLETED',
-        }),
+        publisherId,
+      },
+      include: {
+        campaign: { select: { id: true, name: true } },
+        creative: { select: { id: true, name: true, type: true } },
+        adSlot: { select: { id: true, name: true, type: true } },
+        publisher: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json(placements);
+  } catch (error) {
+    console.error('Error fetching placements:', error);
+    res.status(500).json({ error: 'Failed to fetch placements' });
+  }
+});
+
+router.get('/:adSlotId', async (req: AuthRequest, res: Response) => {
+  try {
+    const { publisherId } = req.user!;
+    const adSlotId = getParam(req.params.adSlotId);
+
+    if (!publisherId) {
+      return res.status(403).json({ error: 'Only publishers can access placements' });
+    }
+
+    const placements = await prisma.placement.findMany({
+      where: {
+        adSlotId,
+        publisherId,
       },
       include: {
         campaign: { select: { id: true, name: true } },
@@ -40,18 +66,16 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // POST /api/placements - Create new placement
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const {
-      campaignId,
-      creativeId,
-      adSlotId,
-      publisherId,
-      agreedPrice,
-      pricingModel,
-      startDate,
-      endDate,
-    } = req.body;
+    const { publisherId } = req.user!;
+
+    if (!publisherId) {
+      return res.status(403).json({ error: 'Only publishers can create placements' });
+    }
+
+    const { campaignId, creativeId, adSlotId, agreedPrice, pricingModel, startDate, endDate } =
+      req.body;
 
     if (!campaignId || !creativeId || !adSlotId || !publisherId || !agreedPrice) {
       res.status(400).json({

@@ -21,11 +21,14 @@ export const getAdSlotsFromPublisher = cache(async (publisherId: string): Promis
   return res.json() as Promise<AdSlot[]>;
 });
 
-export const getAdSlots = cache(async (): Promise<AdSlot[]> => {
-  const res = await fetch(`${API_URL}/api/ad-slots`, {
-    headers: await authHeaders(),
-    next: { tags: ['ad-slots'], revalidate: 60 },
-  });
+export const getAdSlots = cache(async (publisherId?: string): Promise<AdSlot[]> => {
+  const res = await fetch(
+    `${API_URL}/api/ad-slots${publisherId ? `?publisherId=${publisherId}` : ''}`,
+    {
+      headers: await authHeaders(),
+      next: { tags: ['ad-slots'], revalidate: 60 },
+    }
+  );
   if (!res.ok) throw new Error(`Failed to fetch ad slots: ${res.status}`);
   return res.json() as Promise<AdSlot[]>;
 });
@@ -47,7 +50,7 @@ export const bookAdSlot = async (
   try {
     const res = await fetch(`${API_URL}/api/ad-slots/${adSlotId}/book`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ sponsorId, message: message || undefined }),
     });
 
