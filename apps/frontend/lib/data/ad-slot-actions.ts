@@ -5,7 +5,7 @@ import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 
-const API_URL = process.env.API_URL || 'http://localhost:4291';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4291';
 
 async function authHeaders(): Promise<Record<string, string>> {
   const cookieStore = await cookies();
