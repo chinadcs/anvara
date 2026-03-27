@@ -2,8 +2,10 @@ import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
 import { getAdSlotsFromPublisher } from '@/lib/data/ad-slot-actions';
 import { getCampaigns } from '@/lib/data/campaign-actions';
-import type { AdSlot, Campaign } from '@/lib/types';
+import { getPublisherPlacements, getPublisherStats, getSponsorStats } from '@/lib/data/dashboard-actions';
+import type { AdSlot, Campaign, Placement, PublisherStats, SponsorStats } from '@/lib/types';
 import {
+  Activity,
   ArrowRight,
   BarChart2,
   ChevronRight,
@@ -36,20 +38,27 @@ export default async function Home() {
   const firstName = session.user.name?.split(' ')[0] ?? 'there';
 
   if (roleData.role === 'publisher' && roleData.publisherId) {
-    const adSlots = await getAdSlotsFromPublisher(roleData.publisherId).catch(() => [] as AdSlot[]);
-    return <PublisherHome name={firstName} adSlots={adSlots} />;
+    const [adSlots, stats, placements] = await Promise.all([
+      getAdSlotsFromPublisher(roleData.publisherId).catch(() => [] as AdSlot[]),
+      getPublisherStats().catch(() => null),
+      getPublisherPlacements().catch(() => [] as Placement[]),
+    ]);
+    return <PublisherHome name={firstName} adSlots={adSlots} stats={stats} placements={placements} />;
   }
 
   if (roleData.role === 'sponsor' && roleData.sponsorId) {
-    const campaigns = await getCampaigns(roleData.sponsorId).catch(() => [] as Campaign[]);
-    return <SponsorHome name={firstName} campaigns={campaigns} />;
+    const [campaigns, stats] = await Promise.all([
+      getCampaigns(roleData.sponsorId).catch(() => [] as Campaign[]),
+      getSponsorStats().catch(() => null),
+    ]);
+    return <SponsorHome name={firstName} campaigns={campaigns} stats={stats} />;
   }
 
   return <MarketingPage />;
 }
 
 
-function PublisherHome({ name, adSlots }: { name: string; adSlots: AdSlot[] }) {
+function PublisherHome({ name, adSlots, stats, placements }: { name: string; adSlots: AdSlot[]; stats: PublisherStats | null; placements: Placement[] }) {
   const available = adSlots.filter((s) => s.isAvailable).length;
   const booked = adSlots.length - available;
   const recent = adSlots.slice(0, 3);
@@ -104,6 +113,120 @@ function PublisherHome({ name, adSlots }: { name: string; adSlots: AdSlot[] }) {
           ))}
         </div>
       )}
+
+      {stats && (
+        <div className="bg-white border border-border rounded-xl overflow-hidden shadow-sm">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0">
+              Performance
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border">
+            {[
+              {
+                label: 'Total Revenue',
+                value: `$${Number(stats.totalRevenue).toLocaleString()}`,
+                colorClass: 'text-green-600',
+              },
+              {
+                label: 'Impressions',
+                value: stats.totalImpressions.toLocaleString(),
+                colorClass: 'text-text-primary',
+              },
+              {
+                label: 'Clicks',
+                value: stats.totalClicks.toLocaleString(),
+                colorClass: 'text-primary',
+              },
+              {
+                label: 'Avg CPM',
+                value: `$${stats.meanCpm}`,
+                colorClass: 'text-info',
+              },
+            ].map(({ label, value, colorClass }) => (
+              <div key={label} className="p-5 text-center">
+                <div
+                  className={`font-display text-xl font-extrabold tracking-[-0.04em] leading-none mb-[0.35rem] ${colorClass}`}
+                >
+                  {value}
+                </div>
+                <div className="text-[0.78rem] text-text-secondary font-medium">{label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {adSlots.length > 0 && (
+          <div className="bg-white border border-border rounded-xl p-6 shadow-sm">
+            <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary mb-5 m-0">
+              Slot Availability
+            </h2>
+            <div className="flex items-center gap-6 mt-4">
+              <div className="relative shrink-0">
+                <DonutChart
+                  segments={[
+                    { value: available, color: '#16a34a' },
+                    { value: booked, color: 'var(--color-primary)' },
+                  ]}
+                />
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="font-display text-lg font-extrabold text-text-primary leading-none">
+                    {adSlots.length}
+                  </span>
+                  <span className="text-[0.62rem] text-text-tertiary font-medium mt-0.5">total</span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-3 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: '#16a34a' }} />
+                  <span className="text-[0.8rem] text-text-secondary flex-1">Available</span>
+                  <span className="font-semibold text-[0.85rem] text-text-primary">{available}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--color-primary)' }} />
+                  <span className="text-[0.8rem] text-text-secondary flex-1">Booked</span>
+                  <span className="font-semibold text-[0.85rem] text-text-primary">{booked}</span>
+                </div>
+                <div className="pt-2 border-t border-border">
+                  <div className="text-[0.72rem] text-text-tertiary font-medium">Utilization</div>
+                  <div className="font-display text-[1rem] font-bold text-primary">
+                    {adSlots.length > 0 ? Math.round((booked / adSlots.length) * 100) : 0}%
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {stats && stats.totalImpressions > 0 && (
+          <div className="bg-white border border-border rounded-xl p-6 shadow-sm">
+            <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0 mb-5">
+              Conversion Funnel
+            </h2>
+            <div className="flex flex-col gap-4 mt-4">
+              <FunnelBar label="Impressions" value={stats.totalImpressions} max={stats.totalImpressions} color="#16a34a" />
+              <FunnelBar label="Clicks" value={stats.totalClicks} max={stats.totalImpressions} color="var(--color-primary)" />
+              <FunnelBar label="Conversions" value={stats.totalConversions} max={stats.totalImpressions} color="var(--color-info)" />
+            </div>
+            <div className="mt-5 pt-4 border-t border-border grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-[0.72rem] text-text-tertiary font-medium">CTR</div>
+                <div className="font-display text-[1rem] font-bold text-text-primary">
+                  {stats.totalImpressions > 0 ? ((stats.totalClicks / stats.totalImpressions) * 100).toFixed(2) : '0.00'}%
+                </div>
+              </div>
+              <div>
+                <div className="text-[0.72rem] text-text-tertiary font-medium">Conv. Rate</div>
+                <div className="font-display text-[1rem] font-bold text-text-primary">
+                  {stats.totalClicks > 0 ? ((stats.totalConversions / stats.totalClicks) * 100).toFixed(2) : '0.00'}%
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
@@ -223,12 +346,75 @@ function PublisherHome({ name, adSlots }: { name: string; adSlots: AdSlot[] }) {
           </div>
         </div>
       )}
+
+      {placements.length > 0 && (() => {
+        const recentPlacements = placements.slice(0, 5);
+        const placementStatusStyle: Record<string, { bg: string; color: string; label: string }> = {
+          PENDING: { bg: 'var(--color-warning-bg)', color: 'var(--color-warning)', label: 'Pending' },
+          ACTIVE: { bg: '#f0fdf4', color: '#16a34a', label: 'Active' },
+          COMPLETED: { bg: 'var(--color-border)', color: 'var(--color-text-secondary)', label: 'Completed' },
+        };
+        return (
+          <div className="bg-white border border-border rounded-xl overflow-hidden shadow-sm">
+            <div className="px-6 py-5 border-b border-border flex items-center justify-between">
+              <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0">
+                Recent Placements
+              </h2>
+              <Link
+                href="/dashboard/publisher"
+                className="text-[0.78rem] font-semibold text-primary no-underline inline-flex items-center gap-1"
+              >
+                View all <ChevronRight size={12} strokeWidth={2.5} aria-hidden="true" />
+              </Link>
+            </div>
+            <div>
+              {recentPlacements.map((placement, i) => {
+                const st = placementStatusStyle[placement.status] ?? placementStatusStyle.PENDING;
+                return (
+                  <div
+                    key={placement.id}
+                    className={`flex items-center justify-between px-6 py-4 gap-4 ${i < recentPlacements.length - 1 ? 'border-b border-border' : ''}`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-sm bg-info-bg shrink-0 flex items-center justify-center text-info">
+                        <Activity size={14} strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-text-primary truncate">
+                          {placement.campaign?.name ?? 'Unknown Campaign'}
+                        </div>
+                        <div className="text-xs text-text-tertiary font-medium">
+                          {placement.adSlot?.name ?? 'Unknown Slot'}
+                          {placement.adSlot?.type ? ` · ${placement.adSlot.type}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right hidden sm:block">
+                        <div className="text-sm font-semibold text-text-secondary">
+                          ${Number(placement.agreedPrice).toLocaleString()}
+                        </div>
+                        <div className="text-xs text-text-tertiary">
+                          {placement.impressions.toLocaleString()} imp · {placement.clicks.toLocaleString()} clk
+                        </div>
+                      </div>
+                      <span className="flowen-badge shrink-0" style={{ background: st.bg, color: st.color }}>
+                        {st.label}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
 
 
-function SponsorHome({ name, campaigns }: { name: string; campaigns: Campaign[] }) {
+function SponsorHome({ name, campaigns, stats }: { name: string; campaigns: Campaign[]; stats: SponsorStats | null }) {
   const active = campaigns.filter((c) => c.status === 'ACTIVE').length;
   const draft = campaigns.filter((c) => c.status === 'DRAFT').length;
   const recent = campaigns.slice(0, 3);
@@ -297,6 +483,116 @@ function SponsorHome({ name, campaigns }: { name: string; campaigns: Campaign[] 
               <div className="text-[0.78rem] text-text-secondary font-medium">{label}</div>
             </div>
           ))}
+        </div>
+      )}
+
+      {stats && (
+        <div className="bg-white border border-border rounded-xl overflow-hidden shadow-sm">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0">
+              Performance
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border">
+            {[
+              {
+                label: 'Total Spent',
+                value: `$${Number(stats.totalSpent).toLocaleString()}`,
+                colorClass: 'text-primary',
+              },
+              {
+                label: 'Remaining Budget',
+                value: `$${Number(stats.remainingBudget).toLocaleString()}`,
+                colorClass: 'text-green-600',
+              },
+              {
+                label: 'Impressions',
+                value: stats.totalImpressions.toLocaleString(),
+                colorClass: 'text-text-primary',
+              },
+              {
+                label: 'Clicks',
+                value: stats.totalClicks.toLocaleString(),
+                colorClass: 'text-info',
+              },
+            ].map(({ label, value, colorClass }) => (
+              <div key={label} className="p-5 text-center">
+                <div
+                  className={`font-display text-xl font-extrabold tracking-[-0.04em] leading-none mb-[0.35rem] ${colorClass}`}
+                >
+                  {value}
+                </div>
+                <div className="text-[0.78rem] text-text-secondary font-medium">{label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {stats && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="bg-white border border-border rounded-xl p-6 shadow-sm">
+            <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0 mb-5">
+              Budget Utilization
+            </h2>
+            <div className="flex items-center gap-6 mt-4">
+              <div className="relative shrink-0">
+                <DonutChart
+                  segments={[
+                    { value: Number(stats.totalSpent), color: 'var(--color-primary)' },
+                    { value: Number(stats.remainingBudget), color: '#16a34a' },
+                  ]}
+                />
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="font-display text-[0.85rem] font-extrabold text-text-primary leading-none">
+                    {stats.totalSpent + stats.remainingBudget > 0
+                      ? Math.round((Number(stats.totalSpent) / (Number(stats.totalSpent) + Number(stats.remainingBudget))) * 100)
+                      : 0}%
+                  </span>
+                  <span className="text-[0.6rem] text-text-tertiary font-medium mt-0.5">spent</span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-3 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'var(--color-primary)' }} />
+                  <span className="text-[0.8rem] text-text-secondary flex-1">Spent</span>
+                  <span className="font-semibold text-[0.85rem] text-text-primary">${Number(stats.totalSpent).toLocaleString()}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: '#16a34a' }} />
+                  <span className="text-[0.8rem] text-text-secondary flex-1">Remaining</span>
+                  <span className="font-semibold text-[0.85rem] text-text-primary">${Number(stats.remainingBudget).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {stats.totalImpressions > 0 && (
+            <div className="bg-white border border-border rounded-xl p-6 shadow-sm">
+              <h2 className="font-display text-[0.95rem] font-bold tracking-[-0.02em] text-text-primary m-0 mb-5">
+                Conversion Funnel
+              </h2>
+              <div className="flex flex-col gap-4 mt-4">
+                <FunnelBar label="Impressions" value={stats.totalImpressions} max={stats.totalImpressions} color="var(--color-primary)" />
+                <FunnelBar label="Clicks" value={stats.totalClicks} max={stats.totalImpressions} color="var(--color-info)" />
+                <FunnelBar label="Conversions" value={stats.totalConversions} max={stats.totalImpressions} color="#16a34a" />
+              </div>
+              <div className="mt-5 pt-4 border-t border-border grid grid-cols-2 gap-3">
+                <div>
+                  <div className="text-[0.72rem] text-text-tertiary font-medium">CTR</div>
+                  <div className="font-display text-[1rem] font-bold text-text-primary">
+                    {stats.totalImpressions > 0 ? ((stats.totalClicks / stats.totalImpressions) * 100).toFixed(2) : '0.00'}%
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[0.72rem] text-text-tertiary font-medium">Conv. Rate</div>
+                  <div className="font-display text-[1rem] font-bold text-text-primary">
+                    {stats.totalClicks > 0 ? ((stats.totalConversions / stats.totalClicks) * 100).toFixed(2) : '0.00'}%
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -488,6 +784,89 @@ const steps = [
     desc: 'Run your campaign, track results in real time, and get paid automatically. Sponsors see the ROI, publishers grow their revenue.',
   },
 ];
+
+function DonutChart({
+  segments,
+  size = 110,
+  thickness = 22,
+}: {
+  segments: { value: number; color: string }[];
+  size?: number;
+  thickness?: number;
+}) {
+  const r = (size - thickness) / 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const circumference = 2 * Math.PI * r;
+  const total = segments.reduce((s, seg) => s + seg.value, 0);
+  let offset = 0;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      style={{ transform: 'rotate(-90deg)' }}
+    >
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill="none"
+        stroke="var(--color-border)"
+        strokeWidth={thickness}
+      />
+      {total > 0 &&
+        segments.map((seg, i) => {
+          const dash = (seg.value / total) * circumference;
+          const el = (
+            <circle
+              key={i}
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={thickness}
+              strokeDasharray={`${dash} ${circumference - dash}`}
+              strokeDashoffset={-offset}
+            />
+          );
+          offset += dash;
+          return el;
+        })}
+    </svg>
+  );
+}
+
+function FunnelBar({
+  label,
+  value,
+  max,
+  color,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  color: string;
+}) {
+  const pct = max === 0 ? 0 : Math.min((value / max) * 100, 100);
+  return (
+    <div className="flex items-center gap-3">
+      <div className="text-[0.72rem] text-text-secondary font-medium w-[5.5rem] shrink-0 text-right">
+        {label}
+      </div>
+      <div className="flex-1 h-[6px] rounded-full bg-border overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all"
+          style={{ width: `${pct}%`, backgroundColor: color }}
+        />
+      </div>
+      <div className="text-[0.75rem] font-semibold text-text-primary w-16 shrink-0">
+        {value.toLocaleString()}
+      </div>
+    </div>
+  );
+}
 
 function MarketingPage() {
   return (
