@@ -2,6 +2,7 @@ import { getServerSession, getUserRole } from '@/lib/auth-helpers';
 import { getAdSlots } from '@/lib/data/ad-slot-actions';
 import { Store } from 'lucide-react';
 import { Suspense } from 'react';
+import NewsletterSignup from '../components/newsletter-signup';
 import { AdSlotGrid } from './components/ad-slot-grid';
 import { MarketplaceFilters } from './components/marketplace-filters';
 import { MarketplacePagination } from './components/marketplace-pagination';
@@ -108,6 +109,8 @@ export default async function MarketplacePage({
           <AdSlotGrid adSlots={pageSlots} />
         )}
       </Suspense>
+
+      <NewsletterSignup />
 
       <MarketplacePagination
         page={safePage}
