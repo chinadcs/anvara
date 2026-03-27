@@ -5,6 +5,8 @@ import { ArrowLeft, CircleCheck, Clock, LockKeyhole, Mail, Mic, Monitor, Video }
 import Link from 'next/link';
 import React from 'react';
 import { BookingPanel } from './booking-panel';
+import { ListingViewTracker } from './listing-view-tracker';
+import { QuoteRequestSection } from './quote-request-modal';
 import { ResetButton } from './reset-button';
 
 const typeConfig: Record<string, {
@@ -36,6 +38,15 @@ export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props)
 
   return (
     <div className="flex flex-col gap-6 animate-fade-up">
+      <ListingViewTracker
+        listingId={adSlot.id}
+        listingName={adSlot.name}
+        listingType={adSlot.type}
+        price={Number(adSlot.basePrice)}
+        isAvailable={adSlot.isAvailable}
+        publisherName={adSlot.publisher?.name}
+      />
+
       <Link
         href="/marketplace"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors w-fit"
@@ -106,13 +117,22 @@ export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props)
           </div>
         </div>
 
-        {adSlot.isAvailable && (
+        {adSlot.isAvailable ? (
           isSponsor ? (
-            <BookingPanel
-              adSlotId={adSlot.id}
-              sponsorId={roleInfo!.sponsorId!}
-              sponsorName={(roleInfo!.name ?? user?.name) || '-'}
-            />
+            <>
+              <BookingPanel
+                adSlotId={adSlot.id}
+                sponsorId={roleInfo!.sponsorId!}
+                sponsorName={(roleInfo!.name ?? user?.name) || '-'}
+                price={Number(adSlot.basePrice)}
+              />
+              <QuoteRequestSection
+                adSlotId={adSlot.id}
+                listingName={adSlot.name}
+                price={Number(adSlot.basePrice)}
+                variant="secondary"
+              />
+            </>
           ) : (
             <div className="pt-8 border-t border-zinc-200 dark:border-zinc-800 flex flex-col gap-4">
               <h2 className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
@@ -129,9 +149,22 @@ export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props)
                 <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">
                   {user ? 'Only sponsors can request placements' : 'Log in as a sponsor to request this placement'}
                 </p>
+                <QuoteRequestSection
+                  adSlotId={adSlot.id}
+                  listingName={adSlot.name}
+                  price={Number(adSlot.basePrice)}
+                  variant="primary"
+                />
               </div>
             </div>
           )
+        ) : (
+          <QuoteRequestSection
+            adSlotId={adSlot.id}
+            listingName={adSlot.name}
+            price={Number(adSlot.basePrice)}
+            variant="booked"
+          />
         )}
       </div>
     </div>

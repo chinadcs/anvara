@@ -1,6 +1,8 @@
 'use client';
 
+import { useToast } from '@/app/components/toast';
 import { bookAdSlot, unbookAdSlot } from '@/lib/data/ad-slot-actions';
+import { trackBookingCompleted, trackBookingFailed, trackBookingStarted, trackButtonClick } from '@/lib/analytics';
 import { AlertCircle, CheckCircle2, RotateCcw, Send } from 'lucide-react';
 import { useState, useTransition } from 'react';
 
@@ -8,20 +10,32 @@ interface BookingPanelProps {
   adSlotId: string;
   sponsorId: string;
   sponsorName: string;
+  price?: number;
 }
 
-export function BookingPanel({ adSlotId, sponsorId, sponsorName }: BookingPanelProps) {
+export function BookingPanel({ adSlotId, sponsorId, sponsorName, price }: BookingPanelProps) {
   const [message, setMessage] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const handleBooking = () => {
     setError(null);
+    trackBookingStarted({ listingId: adSlotId, price: price ?? 0 });
+    trackButtonClick('book_placement', 'listing_detail', { listing_id: adSlotId });
     startTransition(async () => {
       const result = await bookAdSlot(adSlotId, sponsorId, message || undefined);
-      if (result.success) setBookingSuccess(true);
-      else setError(result.error ?? 'Failed to book placement');
+      if (result.success) {
+        setBookingSuccess(true);
+        trackBookingCompleted({ listingId: adSlotId, sponsorId, hasMessage: !!message });
+        toastSuccess('The publisher will be in touch soon.', 'Placement booked!');
+      } else {
+        const err = result.error ?? 'Failed to book placement';
+        setError(err);
+        trackBookingFailed({ listingId: adSlotId, error: err });
+        toastError(err, 'Booking failed');
+      }
     });
   };
 
@@ -32,8 +46,11 @@ export function BookingPanel({ adSlotId, sponsorId, sponsorName }: BookingPanelP
         setBookingSuccess(false);
         setMessage('');
         setError(null);
+        toastSuccess('Booking removed successfully.', 'Booking cancelled');
       } else {
-        setError(result.error ?? 'Failed to reset booking');
+        const err = result.error ?? 'Failed to reset booking';
+        setError(err);
+        toastError(err, 'Something went wrong');
       }
     });
   };
