@@ -1,5 +1,6 @@
 'use client';
 
+import { trackMarketplaceFilter, trackMarketplaceSearch } from '@/lib/analytics';
 import { Search, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useTransition } from 'react';
@@ -58,14 +59,21 @@ export function MarketplaceFilters({ q, type, available }: MarketplaceFiltersPro
             type="search"
             placeholder="Search ad slots…"
             defaultValue={q}
-            onChange={(e) => push({ q: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              push({ q: value });
+              if (value) trackMarketplaceSearch({ query: value, filterType: type, filterAvailable: available, resultCount: -1 });
+            }}
             className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all"
           />
         </div>
 
         <select
           value={available}
-          onChange={(e) => push({ available: e.target.value })}
+          onChange={(e) => {
+            push({ available: e.target.value });
+            trackMarketplaceFilter({ filterName: 'availability', filterValue: e.target.value });
+          }}
           className="px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm cursor-pointer min-w-32.5 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-zinc-700 dark:text-zinc-300"
         >
           <option value="">All slots</option>
@@ -90,7 +98,11 @@ export function MarketplaceFilters({ q, type, available }: MarketplaceFiltersPro
           return (
             <button
               key={t}
-              onClick={() => push({ type: active ? '' : t })}
+              onClick={() => {
+                const next = active ? '' : t;
+                push({ type: next });
+                trackMarketplaceFilter({ filterName: 'type', filterValue: next });
+              }}
               className={`px-4 py-1.5 text-sm cursor-pointer rounded-lg border transition-all font-medium
                 ${active
                   ? 'bg-orange-600 border-orange-600 text-white'

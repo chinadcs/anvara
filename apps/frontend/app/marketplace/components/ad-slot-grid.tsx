@@ -1,5 +1,8 @@
+'use client';
+
+import { trackListingClick } from '@/lib/analytics';
 import type { AdSlot } from '@/lib/types';
-import { ArrowRight, CircleCheck, Clock, Mail, Mic, Monitor, Video } from 'lucide-react';
+import { ArrowRight, CircleCheck, Clock, Mail, Mic, Monitor, Search, Video } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
 
@@ -40,7 +43,7 @@ export function AdSlotGrid({ adSlots }: { adSlots: AdSlot[] }) {
     return (
       <div className="bg-white dark:bg-zinc-900 border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-3xl p-16 flex flex-col items-center gap-4 text-center">
         <div className="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-950 flex items-center justify-center text-2xl">
-          🔍
+          <Search size={20} strokeWidth={2.5} className="text-orange-600 dark:text-orange-500" />
         </div>
         <p className="font-display text-lg font-bold text-zinc-900 dark:text-white">
           No slots available
@@ -68,6 +71,15 @@ export function AdSlotGrid({ adSlots }: { adSlots: AdSlot[] }) {
             href={`/marketplace/${slot.id}`}
             className="group block animate-fade-up"
             style={{ animationDelay: `${i * 0.05}s` }}
+            onClick={() =>
+              trackListingClick({
+                listingId: slot.id,
+                listingName: slot.name,
+                listingType: slot.type,
+                price: Number(slot.basePrice),
+                position: i,
+              })
+            }
           >
             <div className="h-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 flex flex-col transition-all duration-200 hover:border-orange-200 dark:hover:border-orange-800 hover:shadow-lg group-hover:-translate-y-0.5">
               <div className="flex items-start justify-between gap-3">
