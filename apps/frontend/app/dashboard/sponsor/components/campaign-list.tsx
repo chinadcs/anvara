@@ -1,7 +1,7 @@
 'use client';
 
 import { Pagination } from '@/app/components/pagination';
-import type { Campaign } from '@/lib/types';
+import type { Campaign, Placement } from '@/lib/types';
 import { Megaphone, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { CampaignCard } from './campaign-card';
@@ -20,9 +20,10 @@ const STATUS_LABELS: Record<CampaignStatus, string> = {
 
 interface CampaignListProps {
   campaigns: Campaign[];
+  placements: Placement[];
 }
 
-export function CampaignList({ campaigns }: CampaignListProps) {
+export function CampaignList({ campaigns, placements }: CampaignListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
@@ -130,7 +131,11 @@ export function CampaignList({ campaigns }: CampaignListProps) {
                   className="animate-fade-up"
                   style={{ animationDelay: `${i * 0.06}s` }}
                 >
-                  <CampaignCard campaign={campaign} onEdit={() => setEditingId(campaign.id)} />
+                  <CampaignCard
+                    campaign={campaign}
+                    placements={placements.filter((p) => p.campaignId === campaign.id)}
+                    onEdit={() => setEditingId(campaign.id)}
+                  />
                 </div>
               ))}
             </div>

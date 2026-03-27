@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
 import { getCampaigns } from '@/lib/data/campaign-actions';
+import { getPlacements } from '@/lib/data/placement-actions';
 import { Megaphone } from 'lucide-react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -26,8 +27,12 @@ export default async function SponsorDashboard() {
   if (roleData.role !== 'sponsor') redirect('/');
 
   let campaigns;
+  let placements;
   try {
-    campaigns = await getCampaigns(roleData.sponsorId!);
+    [campaigns, placements] = await Promise.all([
+      getCampaigns(roleData.sponsorId!),
+      getPlacements(),
+    ]);
   } catch {
     return (
       <div style={{ background: 'var(--color-error-bg)', border: '1px solid #fca5a5', borderRadius: 'var(--radius-md)', padding: 'var(--space-4)', color: 'var(--color-error)', fontSize: '0.875rem' }}>
@@ -85,7 +90,7 @@ export default async function SponsorDashboard() {
       </div>
 
       <Suspense fallback={<CampaignsSkeleton />}>
-        <CampaignList campaigns={campaigns} />
+        <CampaignList campaigns={campaigns} placements={placements} />
       </Suspense>
     </div>
   );

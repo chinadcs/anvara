@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, CheckCircle2, FileText, Pause, Pencil, Play, Trash2, TrendingUp } from 'lucide-react';
+import type { Placement } from '@/lib/types';
+import { Calendar, CheckCircle2, FileText, MousePointerClick, Pause, Pencil, Play, Trash2, TrendingUp } from 'lucide-react';
 import React from 'react';
 import { useFormStatus } from 'react-dom';
 import { deleteCampaign } from '../actions';
@@ -16,6 +17,7 @@ interface CampaignCardProps {
     startDate: string;
     endDate: string;
   };
+  placements?: Placement[];
   onEdit?: () => void;
 }
 
@@ -57,8 +59,13 @@ function DeleteButton() {
   );
 }
 
-export function CampaignCard({ campaign, onEdit }: CampaignCardProps) {
+export function CampaignCard({ campaign, placements = [], onEdit }: CampaignCardProps) {
   const progress = campaign.budget > 0 ? (Number(campaign.spent) / Number(campaign.budget)) * 100 : 0;
+  const totalImpressions = placements.reduce((sum, p) => sum + p.impressions, 0);
+  const totalClicks = placements.reduce((sum, p) => sum + p.clicks, 0);
+  const totalConversions = placements.reduce((sum, p) => sum + p.conversions, 0);
+  const ctr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(1) : null;
+  const hasStats = placements.length > 0;
   const clamped = Math.min(progress, 100);
   const status = statusConfig[campaign.status] ?? statusConfig.DRAFT;
 
@@ -86,6 +93,33 @@ export function CampaignCard({ campaign, onEdit }: CampaignCardProps) {
           <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
             {campaign.description}
           </p>
+        )}
+
+        {hasStats && (
+          <div className="flex flex-col gap-1.5 pt-1">
+            <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium">
+              <TrendingUp size={12} strokeWidth={2} />
+              <span>{placements.length} placement{placements.length !== 1 ? 's' : ''}</span>
+              <span className="text-zinc-300 dark:text-zinc-700">·</span>
+              <span>{totalImpressions.toLocaleString()} impr.</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+              <MousePointerClick size={12} strokeWidth={2} />
+              <span>{totalClicks.toLocaleString()} clicks</span>
+              {ctr && (
+                <>
+                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                  <span>{ctr}% CTR</span>
+                </>
+              )}
+              {totalConversions > 0 && (
+                <>
+                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                  <span>{totalConversions.toLocaleString()} conv.</span>
+                </>
+              )}
+            </div>
+          </div>
         )}
 
         <div className="flex flex-col gap-3 mt-auto">

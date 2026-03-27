@@ -1,7 +1,9 @@
 'use client';
 
+import { trackCampaignCreated, trackCampaignUpdated } from '@/lib/analytics';
+import { useToast } from '@/app/components/toast';
 import { X } from 'lucide-react';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createCampaign, updateCampaign } from '../actions';
 
@@ -38,14 +40,34 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
 
 export function CampaignForm({ isOpen, onClose, campaign }: CampaignFormProps) {
   const isEdit = !!campaign;
+  const formRef = useRef<HTMLFormElement>(null);
+  const { success, error } = useToast();
   const [formState, formAction] = useActionState(
     isEdit ? updateCampaign.bind(null, campaign.id) : createCampaign,
     {}
   );
 
   useEffect(() => {
-    if (formState.success) onClose();
-  }, [formState.success, onClose]);
+    if (formState.success) {
+      if (isEdit) {
+        trackCampaignUpdated({ campaignId: campaign!.id, newStatus: campaign!.status });
+        success('Your campaign has been updated.', 'Campaign updated');
+      } else {
+        const form = formRef.current;
+        const name = (form?.elements.namedItem('name') as HTMLInputElement)?.value ?? '';
+        const budget = Number((form?.elements.namedItem('budget') as HTMLInputElement)?.value ?? 0);
+        trackCampaignCreated({ campaignName: name, budget });
+        success('Your new campaign is ready to go.', 'Campaign created');
+      }
+      onClose();
+    }
+  }, [formState.success, onClose, isEdit, campaign, success]);
+
+  useEffect(() => {
+    if (formState.error) {
+      error(formState.error, 'Something went wrong');
+    }
+  }, [formState.error, error]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,7 +107,7 @@ export function CampaignForm({ isOpen, onClose, campaign }: CampaignFormProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-8">
-          <form action={formAction} className="flex flex-col gap-6">
+          <form ref={formRef} action={formAction} className="flex flex-col gap-6">
             {formState.error && (
               <div
                 role="alert"
