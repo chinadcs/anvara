@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from 'express';
+import { isValidEmail } from '../utils/helpers';
 
 const router: IRouter = Router();
 
@@ -13,8 +14,7 @@ router.post('/', (req: Request, res: Response) => {
     return;
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (!isValidEmail(email)) {
     res.status(400).json({ error: 'Invalid email address' });
     return;
   }
