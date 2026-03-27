@@ -22,8 +22,8 @@ type GtagParams = GtagConfigParams | GtagEventParams | GtagJsParams | GtagSetPar
 
 declare global {
   interface Window {
-    gtag: (...args: GtagParams) => void;
-    dataLayer: GtagParams[];
+    gtag?: (...args: GtagParams) => void;
+    dataLayer?: GtagParams[];
   }
 }
 

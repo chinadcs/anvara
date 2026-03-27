@@ -115,7 +115,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <AnalyticsProvider>
             <ToastProvider>
               <Nav />
-              <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">{children}</main>
+              <main className="mx-auto max-w-7xl px-4 py-8 md:px-8">{children}</main>
             </ToastProvider>
           </AnalyticsProvider>
         </AuthProvider>

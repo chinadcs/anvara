@@ -70,8 +70,7 @@ export function truncate(text: string, maxLength: number): string {
 }
 
 // Class name helper (simple cn alternative)
-// FIXME: 'classes' should be typed more strictly
-export function cn(...classes: string[]): string {
+export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
