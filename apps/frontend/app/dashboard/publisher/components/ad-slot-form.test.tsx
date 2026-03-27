@@ -76,10 +76,10 @@ describe('AdSlotForm Component', () => {
     render(<AdSlotForm onClose={onClose} />);
 
     const typeSelect = screen.getByLabelText(/type/i);
-    expect(typeSelect).toHaveTextContent('DISPLAY');
-    expect(typeSelect).toHaveTextContent('VIDEO');
-    expect(typeSelect).toHaveTextContent('NEWSLETTER');
-    expect(typeSelect).toHaveTextContent('PODCAST');
+    expect(typeSelect).toHaveTextContent('Display');
+    expect(typeSelect).toHaveTextContent('Video');
+    expect(typeSelect).toHaveTextContent('Newsletter');
+    expect(typeSelect).toHaveTextContent('Podcast');
   });
 
   it('calls onClose when cancel button is clicked', async () => {
@@ -133,7 +133,7 @@ describe('AdSlotForm Component', () => {
     });
 
     render(<AdSlotForm onClose={onClose} />);
-    const submitButton = screen.getByRole('button', { name: /create/i });
+    const submitButton = screen.getByRole('button', { name: /saving/i });
 
     expect(submitButton).toBeDisabled();
   });

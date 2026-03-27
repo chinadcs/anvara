@@ -3,10 +3,18 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PublisherDashboard from './page';
 
+vi.mock('next/headers', () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
+}));
+
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}));
+
 vi.mock('@/auth', () => ({
   auth: {
     api: {
-      getSession: vi.fn(),
+      getSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
     },
   },
 }));

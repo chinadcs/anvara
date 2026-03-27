@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarketplacePagination } from './marketplace-pagination';
 
-const mockPush = vi.fn();
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn().mockReturnValue({
     push: mockPush,
@@ -51,7 +51,7 @@ describe('MarketplacePagination Component', () => {
     expect(screen.getByText(/Current: 1, Total: 3/)).toBeInTheDocument();
   });
 
-  it('handles page change', () => {
+  it('handles page change', async () => {
     render(
       <MarketplacePagination
         page={1}
@@ -64,8 +64,8 @@ describe('MarketplacePagination Component', () => {
     const page2Button = screen.getByRole('button', { name: 'Page 2' });
     fireEvent.click(page2Button);
 
-    waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('page=2'));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('page=2'), expect.anything());
     });
   });
 
@@ -87,7 +87,7 @@ describe('MarketplacePagination Component', () => {
     });
   });
 
-  it('preserves existing search params when changing page', () => {
+  it('preserves existing search params when changing page', async () => {
     // Note: useSearchParams is mocked at module level to return empty URLSearchParams
 
     render(
@@ -102,7 +102,7 @@ describe('MarketplacePagination Component', () => {
     const page2Button = screen.getByRole('button', { name: 'Page 2' });
     fireEvent.click(page2Button);
 
-    waitFor(() => {
+    await waitFor(() => {
       const pushCall = mockPush.mock.calls[0][0];
       expect(pushCall).toContain('page=2');
     });

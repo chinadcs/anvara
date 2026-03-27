@@ -18,6 +18,8 @@ vi.mock('@/app/components/toast', () => ({
 
 vi.mock('@/lib/analytics', () => ({
   trackEvent: vi.fn(),
+  trackCampaignCreated: vi.fn(),
+  trackCampaignUpdated: vi.fn(),
 }));
 
 describe('CampaignForm Component', () => {
@@ -45,12 +47,12 @@ describe('CampaignForm Component', () => {
     const { container } = render(
       <CampaignForm isOpen={false} onClose={vi.fn()} />
     );
-    expect(container.firstChild).not.toHaveTextContent('Campaign');
+    expect(container.firstChild).toBeNull();
   });
 
   it('renders when isOpen is true', () => {
     render(<CampaignForm isOpen={true} onClose={vi.fn()} />);
-    expect(screen.getByText(/request a quote/i)).toBeInTheDocument();
+    expect(screen.getByText(/new campaign/i)).toBeInTheDocument();
   });
 
   it('renders form title for create mode', () => {

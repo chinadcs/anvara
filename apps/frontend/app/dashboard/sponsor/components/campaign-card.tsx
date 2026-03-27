@@ -31,10 +31,12 @@ const statusConfig: Record<string, {
   ACTIVE: { bg: 'bg-emerald-100 dark:bg-emerald-950', color: 'text-emerald-700 dark:text-emerald-400', icon: <Play size={11} strokeWidth={2.5} />, label: 'Active' },
   PAUSED: { bg: 'bg-amber-100 dark:bg-amber-950', color: 'text-amber-700 dark:text-amber-400', icon: <Pause size={11} strokeWidth={2.5} />, label: 'Paused' },
   COMPLETED: { bg: 'bg-blue-100 dark:bg-blue-950', color: 'text-blue-700 dark:text-blue-400', icon: <CheckCircle2 size={11} strokeWidth={2.5} />, label: 'Completed' },
+  APPROVED: { bg: 'bg-green-100 dark:bg-green-950', color: 'text-green-700 dark:text-green-400', icon: <CheckCircle2 size={11} strokeWidth={2.5} />, label: 'Approved' },
 };
 
 function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'

@@ -2,6 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import Home from './page';
 
+vi.mock('next/headers', () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
+}));
+
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}));
+
 vi.mock('@/auth', () => ({
   auth: {
     api: {
@@ -39,12 +47,11 @@ describe('Home Page', () => {
 
   it('shows marketing page for unauthenticated users', async () => {
     render(await Home());
-    // Should render marketing/landing page
-    expect(screen.queryByText(/dashboard/i) || screen.queryByText(/welcome/i)).toBeTruthy();
+    expect(screen.getByText(/sponsorship marketplace/i)).toBeInTheDocument();
   });
 
   it('renders home page structure', async () => {
     const { container } = render(await Home());
-    expect(container.querySelector('main')).toBeInTheDocument();
+    expect(container.querySelector('#main-content')).toBeInTheDocument();
   });
 });

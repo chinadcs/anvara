@@ -14,6 +14,33 @@ vi.mock('@/app/components/pagination', () => ({
   ),
 }));
 
+vi.mock('@next/third-parties/google', () => ({
+  sendGAEvent: vi.fn(),
+}));
+
+vi.mock('../actions', () => ({
+  createAdSlot: vi.fn(),
+  updateAdSlot: vi.fn(),
+  deleteAdSlot: vi.fn(),
+}));
+
+vi.mock('@/app/components/toast', () => ({
+  useToast: vi.fn().mockReturnValue({ success: vi.fn(), error: vi.fn() }),
+}));
+
+vi.mock('./ad-slot-card', () => ({
+  AdSlotCard: ({ adSlot, onEdit }: { adSlot: { id: string; name: string }; onEdit?: () => void }) => (
+    <div data-testid={`ad-slot-card-${adSlot.id}`}>
+      <span>{adSlot.name}</span>
+      {onEdit && <button onClick={onEdit}>Edit</button>}
+    </div>
+  ),
+}));
+
+vi.mock('./ad-slot-form', () => ({
+  AdSlotForm: () => <div data-testid="ad-slot-form" />,
+}));
+
 describe('AdSlotList Component', () => {
   const mockAdSlots: AdSlot[] = [
     {
@@ -54,10 +81,10 @@ describe('AdSlotList Component', () => {
 
   it('renders type filter pills', () => {
     render(<AdSlotList adSlots={mockAdSlots} placements={mockPlacements} />);
-    expect(screen.getByText('DISPLAY')).toBeInTheDocument();
-    expect(screen.getByText('VIDEO')).toBeInTheDocument();
-    expect(screen.getByText('NEWSLETTER')).toBeInTheDocument();
-    expect(screen.getByText('PODCAST')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
+    expect(screen.getByText('Video')).toBeInTheDocument();
+    expect(screen.getByText('Newsletter')).toBeInTheDocument();
+    expect(screen.getByText('Podcast')).toBeInTheDocument();
   });
 
   it('renders availability filter', () => {
@@ -89,7 +116,7 @@ describe('AdSlotList Component', () => {
     const user = userEvent.setup();
     render(<AdSlotList adSlots={mockAdSlots} placements={mockPlacements} />);
 
-    const displayPill = screen.getAllByText('DISPLAY')[0];
+    const displayPill = screen.getAllByText('Display')[0];
     await user.click(displayPill);
 
     await waitFor(() => {
@@ -103,7 +130,7 @@ describe('AdSlotList Component', () => {
     render(<AdSlotList adSlots={mockAdSlots} placements={mockPlacements} />);
 
     const availabilitySelect = screen.getByDisplayValue(/all/i);
-    await user.selectOptions(availabilitySelect, 'available');
+    await user.selectOptions(availabilitySelect, 'Available');
 
     await waitFor(() => {
       expect(screen.getByText('Header Banner')).toBeInTheDocument();

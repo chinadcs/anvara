@@ -28,7 +28,7 @@ interface Props {
   user?: User;
 }
 
-export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props) {
+export function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props) {
   const type = typeConfig[adSlot.type] ?? {
     bg: 'bg-zinc-100 dark:bg-zinc-800',
     color: 'text-zinc-700 dark:text-zinc-300',
@@ -122,8 +122,8 @@ export async function AdSlotDetail({ adSlot, isSponsor, roleInfo, user }: Props)
             <>
               <BookingPanel
                 adSlotId={adSlot.id}
-                sponsorId={roleInfo!.sponsorId!}
-                sponsorName={(roleInfo!.name ?? user?.name) || '-'}
+                sponsorId={roleInfo?.sponsorId ?? ''}
+                sponsorName={(roleInfo?.name ?? user?.name) || '-'}
                 price={Number(adSlot.basePrice)}
               />
               <QuoteRequestSection

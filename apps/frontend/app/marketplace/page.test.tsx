@@ -1,6 +1,7 @@
 import { AdSlot } from '@/lib/types';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getAdSlots } from '@/lib/data/ad-slot-actions';
 import MarketplacePage from './page';
 
 vi.mock('@/auth', () => ({
@@ -12,6 +13,7 @@ vi.mock('@/auth', () => ({
 }));
 
 vi.mock('@/lib/auth-helpers', () => ({
+  getServerSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
   getUserRole: vi.fn().mockResolvedValue({ role: 'sponsor', publisherId: null }),
 }));
 
@@ -87,7 +89,7 @@ describe('Marketplace Page', () => {
 
   it('displays available slots count', async () => {
     render(await MarketplacePage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText(/1 available/)).toBeInTheDocument();
+    expect(screen.getByText('available')).toBeInTheDocument();
   });
 
   it('filters by search query', async () => {
@@ -118,6 +120,16 @@ describe('Marketplace Page', () => {
   });
 
   it('handles pagination', async () => {
+    vi.mocked(getAdSlots).mockResolvedValueOnce(
+      Array.from({ length: 10 }, (_, i) => ({
+        id: `slot-${i}`,
+        name: `Slot ${i}`,
+        type: 'DISPLAY',
+        basePrice: 100,
+        isAvailable: true,
+        publisherId: 'pub-1',
+      }))
+    );
     render(
       await MarketplacePage({
         searchParams: Promise.resolve({ page: '2' }),

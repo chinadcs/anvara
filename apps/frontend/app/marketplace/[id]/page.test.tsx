@@ -3,23 +3,32 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AdSlotPage from './page';
 
-const mockGetAdSlot = vi.fn().mockResolvedValue({
-  id: 'slot-1',
-  name: 'Header Banner',
-  type: 'DISPLAY',
-  basePrice: 150,
-  isAvailable: true,
-  publisherId: 'pub-1',
-  publisher: {
-    id: 'pub-1',
-    name: 'Test Publisher',
-    website: 'https://example.com',
-  },
-});
+const { mockGetAdSlot } = vi.hoisted(() => ({
+  mockGetAdSlot: vi.fn().mockResolvedValue({
+    id: 'slot-1',
+    name: 'Header Banner',
+    type: 'DISPLAY',
+    basePrice: 150,
+    isAvailable: true,
+    publisherId: 'pub-1',
+    publisher: {
+      id: 'pub-1',
+      name: 'Test Publisher',
+      website: 'https://example.com',
+    },
+  }),
+}));
 
 vi.mock('@/lib/data/ad-slot-actions', () => ({
   getAdSlot: mockGetAdSlot,
+}));
+
+vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
+}));
+
+vi.mock('next/dist/server/request/headers', () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
 vi.mock('@/auth', () => ({

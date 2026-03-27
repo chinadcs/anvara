@@ -71,14 +71,14 @@ describe('AdSlotGrid Component', () => {
 
   it('renders publisher names', () => {
     render(<AdSlotGrid adSlots={mockAdSlots} />);
-    expect(screen.getByText('Tech Publisher')).toBeInTheDocument();
-    expect(screen.getByText('Video Network')).toBeInTheDocument();
+    expect(screen.getByText(/Tech Publisher/)).toBeInTheDocument();
+    expect(screen.getByText(/Video Network/)).toBeInTheDocument();
   });
 
   it('renders type badges', () => {
     render(<AdSlotGrid adSlots={mockAdSlots} />);
-    expect(screen.getByText('DISPLAY')).toBeInTheDocument();
-    expect(screen.getByText('VIDEO')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
+    expect(screen.getByText('Video')).toBeInTheDocument();
   });
 
   it('renders prices', () => {
@@ -130,8 +130,14 @@ describe('AdSlotGrid Component', () => {
 
     render(<AdSlotGrid adSlots={slotsOfAllTypes} />);
 
+    const labelMap: Record<string, string> = {
+      DISPLAY: 'Display',
+      VIDEO: 'Video',
+      NEWSLETTER: 'Newsletter',
+      PODCAST: 'Podcast',
+    };
     allTypes.forEach((type) => {
-      expect(screen.getByText(type)).toBeInTheDocument();
+      expect(screen.getByText(labelMap[type])).toBeInTheDocument();
     });
   });
 });

@@ -17,6 +17,10 @@ vi.mock('./toast', () => ({
   }),
 }));
 
+vi.mock('@/lib/data/newsletter-action', () => ({
+  requestNewsletter: vi.fn().mockResolvedValue(undefined),
+}));
+
 describe('NewsletterSignup Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -24,7 +28,7 @@ describe('NewsletterSignup Component', () => {
 
   it('renders the newsletter signup form', () => {
     render(<NewsletterSignup />);
-    expect(screen.getByRole('textbox', { name: '' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /subscribe/i })).toBeInTheDocument();
   });
 
@@ -39,7 +43,7 @@ describe('NewsletterSignup Component', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
+      expect(screen.getByText(/valid email address/i)).toBeInTheDocument();
     });
   });
 
@@ -73,7 +77,7 @@ describe('NewsletterSignup Component', () => {
     expect(submitButton).toBeDisabled();
 
     await waitFor(() => {
-      expect(screen.getByText(/thanks for subscribing/i)).toBeInTheDocument();
+      expect(screen.getByText(/you're in/i)).toBeInTheDocument();
     });
   });
 
@@ -87,7 +91,7 @@ describe('NewsletterSignup Component', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
+      expect(screen.getByText(/valid email address/i)).toBeInTheDocument();
     });
 
     // Clear and type valid email
@@ -95,7 +99,7 @@ describe('NewsletterSignup Component', () => {
     await user.type(input, 'valid@example.com');
 
     // Error should be cleared
-    expect(screen.queryByText(/invalid email/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/valid email address/i)).not.toBeInTheDocument();
   });
 
   it('shows success state after successful submission', async () => {
@@ -110,7 +114,7 @@ describe('NewsletterSignup Component', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toBeInTheDocument();
-      expect(screen.getByText(/thanks for subscribing/i)).toBeInTheDocument();
+      expect(screen.getByText(/you're in/i)).toBeInTheDocument();
     });
   });
 

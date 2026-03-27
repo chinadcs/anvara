@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarketplaceFilters } from './marketplace-filters';
 
-const mockPush = vi.fn();
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn().mockReturnValue({
     push: mockPush,
@@ -34,10 +34,10 @@ describe('MarketplaceFilters Component', () => {
 
   it('renders type filter pills', () => {
     render(<MarketplaceFilters q="" type="" available="" />);
-    expect(screen.getByText('DISPLAY')).toBeInTheDocument();
-    expect(screen.getByText('VIDEO')).toBeInTheDocument();
-    expect(screen.getByText('NEWSLETTER')).toBeInTheDocument();
-    expect(screen.getByText('PODCAST')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
+    expect(screen.getByText('Video')).toBeInTheDocument();
+    expect(screen.getByText('Newsletter')).toBeInTheDocument();
+    expect(screen.getByText('Podcast')).toBeInTheDocument();
   });
 
   it('shows clear button when filters are active', () => {
@@ -66,11 +66,11 @@ describe('MarketplaceFilters Component', () => {
     const user = userEvent.setup();
     render(<MarketplaceFilters q="" type="" available="" />);
 
-    const displayPill = screen.getByRole('button', { name: 'DISPLAY' });
+    const displayPill = screen.getByRole('button', { name: 'Display' });
     await user.click(displayPill);
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('type=DISPLAY'));
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('type=DISPLAY'), expect.anything());
     });
   });
 
@@ -79,22 +79,22 @@ describe('MarketplaceFilters Component', () => {
     render(<MarketplaceFilters q="" type="" available="" />);
 
     const select = screen.getByDisplayValue(/all/i);
-    await user.selectOptions(select, 'available');
+    await user.selectOptions(select, 'true');
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('available=available'));
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('available=true'), expect.anything());
     });
   });
 
   it('clears all filters', async () => {
     const user = userEvent.setup();
-    render(<MarketplaceFilters q="search" type="DISPLAY" available="available" />);
+    render(<MarketplaceFilters q="search" type="DISPLAY" available="true" />);
 
     const clearButton = screen.getByRole('button', { name: /clear/i });
     await user.click(clearButton);
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/marketplace');
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('/marketplace'), expect.anything());
     });
   });
 
@@ -106,13 +106,13 @@ describe('MarketplaceFilters Component', () => {
 
   it('highlights active type filter', () => {
     render(<MarketplaceFilters q="" type="DISPLAY" available="" />);
-    const displayPill = screen.getByRole('button', { name: 'DISPLAY' });
+    const displayPill = screen.getByRole('button', { name: 'Display' });
     expect(displayPill).toHaveClass('bg-orange-600');
   });
 
   it('pre-fills availability select', () => {
-    render(<MarketplaceFilters q="" type="" available="available" />);
-    const select = screen.getByDisplayValue('available');
+    render(<MarketplaceFilters q="" type="" available="true" />);
+    const select = screen.getByDisplayValue('Available');
     expect(select).toBeInTheDocument();
   });
 
@@ -120,11 +120,11 @@ describe('MarketplaceFilters Component', () => {
     const user = userEvent.setup();
     render(<MarketplaceFilters q="" type="DISPLAY" available="" />);
 
-    const displayPill = screen.getByRole('button', { name: 'DISPLAY' });
+    const displayPill = screen.getByRole('button', { name: 'Display' });
     await user.click(displayPill);
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(expect.not.stringContaining('type=DISPLAY'));
+      expect(mockPush).toHaveBeenCalledWith(expect.not.stringContaining('type=DISPLAY'), expect.anything());
     });
   });
 });

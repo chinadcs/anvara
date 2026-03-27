@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { CampaignCard } from './campaign-card';
 import type { Campaign, Placement } from '@/lib/types';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CampaignCard } from './campaign-card';
 
 vi.mock('@/lib/analytics', () => ({
   trackEvent: vi.fn(),
@@ -60,13 +60,13 @@ describe('CampaignCard Component', () => {
 
   it('renders status badge', () => {
     render(<CampaignCard campaign={mockCampaign} />);
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
   });
 
   it('renders budget progress bar', () => {
     render(<CampaignCard campaign={mockCampaign} />);
-    expect(screen.getByText(/50,000|50k/)).toBeInTheDocument(); // budget
-    expect(screen.getByText(/30,000|30k/)).toBeInTheDocument(); // spent
+    expect(screen.getByText(/50.000|50k/)).toBeInTheDocument(); // budget
+    expect(screen.getByText(/30.000|30k/)).toBeInTheDocument(); // spent
   });
 
   it('shows correct budget usage percentage', () => {
@@ -83,23 +83,23 @@ describe('CampaignCard Component', () => {
   it('displays stats when placements are provided', () => {
     render(<CampaignCard campaign={mockCampaign} placements={mockPlacements} />);
     expect(screen.getByText(/1 placement/)).toBeInTheDocument();
-    expect(screen.getByText(/100,000|100k/)).toBeInTheDocument(); // impressions
+    expect(screen.getByText(/100.000|100k/)).toBeInTheDocument(); // impressions
   });
 
   it('renders all campaign statuses with correct badges', () => {
-    const statuses: Array<'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'APPROVED'> = [
-      'DRAFT',
-      'ACTIVE',
-      'PAUSED',
-      'COMPLETED',
-      'APPROVED',
+    const statuses: Array<{ value: Campaign['status']; label: string }> = [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'ACTIVE', label: 'Active' },
+      { value: 'PAUSED', label: 'Paused' },
+      { value: 'COMPLETED', label: 'Completed' },
+      { value: 'APPROVED', label: 'Approved' },
     ];
 
-    statuses.forEach((status) => {
+    statuses.forEach(({ value, label }) => {
       const { unmount } = render(
-        <CampaignCard campaign={{ ...mockCampaign, status }} />
+        <CampaignCard campaign={{ ...mockCampaign, status: value }} />
       );
-      expect(screen.getByText(status)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInTheDocument();
       unmount();
     });
   });

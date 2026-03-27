@@ -23,6 +23,34 @@ vi.mock('./campaign-form', () => ({
     ) : null,
 }));
 
+
+vi.mock('@next/third-parties/google', () => ({
+  sendGAEvent: vi.fn(),
+}));
+
+vi.mock('../actions', () => ({
+  createCampaign: vi.fn(),
+  updateCampaign: vi.fn(),
+  deleteCampaign: vi.fn(),
+}));
+
+vi.mock('@/app/components/toast', () => ({
+  useToast: vi.fn().mockReturnValue({ success: vi.fn(), error: vi.fn() }),
+}));
+
+vi.mock('./campaign-card', () => ({
+  CampaignCard: ({ campaign, onEdit }: { campaign: { id: string; name: string }; onEdit?: () => void }) => (
+    <div data-testid={`campaign-card-${campaign.id}`}>
+      <span>{campaign.name}</span>
+      {onEdit && <button onClick={onEdit}>Edit</button>}
+    </div>
+  ),
+}));
+
+vi.mock('./campaign-form', () => ({
+  CampaignForm: () => <div data-testid="campaign-form" />,
+}));
+
 describe('CampaignList Component', () => {
   const mockCampaigns: Campaign[] = [
     {
@@ -75,10 +103,10 @@ describe('CampaignList Component', () => {
 
   it('renders status filter pills', () => {
     render(<CampaignList campaigns={mockCampaigns} placements={mockPlacements} />);
-    expect(screen.getByText('DRAFT')).toBeInTheDocument();
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument();
-    expect(screen.getByText('PAUSED')).toBeInTheDocument();
-    expect(screen.getByText('COMPLETED')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 
   it('renders campaign cards', () => {
@@ -104,7 +132,7 @@ describe('CampaignList Component', () => {
     const user = userEvent.setup();
     render(<CampaignList campaigns={mockCampaigns} placements={mockPlacements} />);
 
-    const statusButtons = screen.getAllByText('ACTIVE');
+    const statusButtons = screen.getAllByText('Active');
     await user.click(statusButtons[0]);
 
     await waitFor(() => {

@@ -54,8 +54,8 @@ describe('Campaign Actions', () => {
       const result = await getCampaigns('sponsor-1');
 
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/api/campaigns'),
-        expect.stringContaining('sponsorId=sponsor-1')
+        expect.stringContaining('/api/campaigns?sponsorId=sponsor-1'),
+        expect.any(Object)
       );
       expect(result).toEqual(mockCampaigns);
     });

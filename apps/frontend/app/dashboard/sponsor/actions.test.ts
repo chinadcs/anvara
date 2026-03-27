@@ -1,10 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  createCampaign,
-  updateCampaign,
-  deleteCampaign,
-  updateCampaignStatus,
-} from './actions';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCampaign, deleteCampaign, updateCampaign, updateCampaignStatus } from './actions';
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -138,9 +133,9 @@ describe('Sponsor Actions', () => {
       const formData = new FormData();
       formData.append('id', 'campaign-1');
 
-      const result = await deleteCampaign(formData);
+      const result = deleteCampaign(formData);
 
-      expect(result.error).toBeDefined();
+      await expect(result).rejects.toThrow('Failed to delete campaign: 403');
     });
   });
 
@@ -163,11 +158,7 @@ describe('Sponsor Actions', () => {
     });
 
     it('accepts all valid status values', async () => {
-      const statuses: Array<'ACTIVE' | 'PAUSED' | 'COMPLETED'> = [
-        'ACTIVE',
-        'PAUSED',
-        'COMPLETED',
-      ];
+      const statuses: Array<'ACTIVE' | 'PAUSED' | 'COMPLETED'> = ['ACTIVE', 'PAUSED', 'COMPLETED'];
 
       for (const status of statuses) {
         mockFetch.mockResolvedValueOnce({ ok: true });
@@ -182,9 +173,9 @@ describe('Sponsor Actions', () => {
         status: 404,
       });
 
-      const result = await updateCampaignStatus('nonexistent', 'ACTIVE');
+      const result = updateCampaignStatus('nonexistent', 'ACTIVE');
 
-      expect(result.error).toBeDefined();
+      await expect(result).rejects.toThrow('Failed to update campaign status: 404');
     });
   });
 });

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createAdSlot, updateAdSlot, deleteAdSlot } from './actions';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAdSlot, deleteAdSlot, updateAdSlot } from './actions';
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -50,9 +50,9 @@ describe('Publisher Actions', () => {
       });
 
       const formData = new FormData();
-      formData.append('name', '');
+      formData.append('name', 'Test Slot');
       formData.append('type', 'DISPLAY');
-      formData.append('basePrice', 'invalid');
+      formData.append('basePrice', '150');
 
       const result = await createAdSlot({}, formData);
 
@@ -126,10 +126,13 @@ describe('Publisher Actions', () => {
       });
 
       const formData = new FormData();
+      formData.append('name', 'Test Slot');
+      formData.append('type', 'DISPLAY');
+      formData.append('basePrice', '150');
       const boundUpdate = updateAdSlot.bind(null, 'nonexistent');
-      const result = await boundUpdate({}, formData);
+      const result = boundUpdate({}, formData);
 
-      expect(result.error).toBeDefined();
+      await expect(result).rejects.toThrow('Failed to update ad slot: 404');
     });
   });
 
@@ -162,9 +165,9 @@ describe('Publisher Actions', () => {
       const formData = new FormData();
       formData.append('id', 'slot-1');
 
-      const result = await deleteAdSlot(formData);
+      const result = deleteAdSlot(formData);
 
-      expect(result.error).toBeDefined();
+      await expect(result).rejects.toThrow('Failed to delete ad slot: 403');
     });
 
     it('validates id is present', async () => {

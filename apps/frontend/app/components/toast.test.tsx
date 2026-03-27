@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider, useToast } from './toast';
 
@@ -30,7 +30,7 @@ describe('Toast Component', () => {
 
     expect(() => {
       render(<ComponentWithoutProvider />);
-    }).toThrow('useToast must be used within ToastProvider');
+    }).toThrow('useToast must be used inside <ToastProvider>');
 
     consoleErrorSpy.mockRestore();
   });
@@ -75,14 +75,14 @@ describe('Toast Component', () => {
     );
 
     const button = screen.getByText('Show');
-    button.click();
+    act(() => { button.click(); });
 
     // Toast should exist initially
-    vi.advanceTimersByTime(2000);
+    act(() => { vi.advanceTimersByTime(2000); });
     expect(screen.queryByText('Test')).toBeInTheDocument();
 
     // Toast should be gone after duration
-    vi.advanceTimersByTime(3000);
+    act(() => { vi.advanceTimersByTime(3000); });
     expect(screen.queryByText('Test')).not.toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe('Toast Component', () => {
     );
 
     const button = screen.getByText('Show Success');
-    button.click();
+    act(() => { button.click(); });
 
     expect(screen.getByText('Success!')).toBeInTheDocument();
   });
@@ -117,7 +117,7 @@ describe('Toast Component', () => {
     );
 
     const button = screen.getByText('Show Error');
-    button.click();
+    act(() => { button.click(); });
 
     expect(screen.getByText('Error!')).toBeInTheDocument();
   });
@@ -135,7 +135,7 @@ describe('Toast Component', () => {
     );
 
     const button = screen.getByText('Show Warning');
-    button.click();
+    act(() => { button.click(); });
 
     expect(screen.getByText('Warning!')).toBeInTheDocument();
   });
@@ -153,7 +153,7 @@ describe('Toast Component', () => {
     );
 
     const button = screen.getByText('Show Info');
-    button.click();
+    act(() => { button.click(); });
 
     expect(screen.getByText('Info!')).toBeInTheDocument();
   });

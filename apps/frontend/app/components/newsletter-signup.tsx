@@ -2,6 +2,7 @@
 
 import { useToast } from '@/app/components/toast';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics';
+import { requestNewsletter } from '@/lib/data/newsletter-action';
 import { ArrowRight, CheckCircle2, Mail, Sparkles } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 
@@ -30,7 +31,7 @@ export default function NewsletterSignup() {
     setErrorMsg('');
 
     //TODO: replace with real endpoint later
-    await new Promise((r) => setTimeout(r, 1200));
+    await requestNewsletter({ email: email.trim() });
     setState('success');
     trackEvent(AnalyticsEvents.NEWSLETTER_SUBSCRIBED, { source: 'marketplace_inline' });
     success('Your first issue lands in your inbox this Thursday.', 'You\'re subscribed!');

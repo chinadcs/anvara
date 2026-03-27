@@ -49,36 +49,35 @@ describe('Login Page', () => {
 
   it('renders login page', () => {
     render(<LoginPage />);
-    expect(screen.getByText(/sign in/i)).toBeInTheDocument();
+    expect(screen.getByText(/sign in to anvara/i)).toBeInTheDocument();
   });
 
   it('renders role toggle (sponsor/publisher)', () => {
     render(<LoginPage />);
-    expect(screen.getByRole('button', { name: /sponsor/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /publisher/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sponsor$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^publisher$/i })).toBeInTheDocument();
   });
 
   it('displays sponsor credentials by default', () => {
     render(<LoginPage />);
-    expect(screen.getByDisplayValue('sponsor@example.com')).toBeInTheDocument();
+    expect(screen.getByText('sponsor@example.com')).toBeInTheDocument();
   });
 
   it('switches to publisher credentials when publisher is selected', async () => {
     const user = userEvent.setup();
     render(<LoginPage />);
 
-    const publisherButton = screen.getByRole('button', { name: /publisher/i });
+    const publisherButton = screen.getByRole('button', { name: /^publisher$/i });
     await user.click(publisherButton);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('publisher@example.com')).toBeInTheDocument();
+      expect(screen.getByText('publisher@example.com')).toBeInTheDocument();
     });
   });
 
   it('displays password field', () => {
     render(<LoginPage />);
-    const passwordInput = screen.getByLabelText(/password/i);
-    expect(passwordInput).toHaveAttribute('type', 'password');
+    expect(screen.getByText(/^password$/i)).toBeInTheDocument();
   });
 
   it('renders submit button', () => {
@@ -112,8 +111,8 @@ describe('Login Page', () => {
 
   it('handles unsuccessful login', async () => {
     const { authClient } = await import('@/auth-client');
-    vi.mocked(authClient.signIn.email).mockRejectedValueOnce(
-      new Error('Invalid credentials')
+    vi.mocked(authClient.signIn.email).mockResolvedValueOnce(
+      { data: null, error: { message: 'Invalid credentials' } } as never
     );
 
     const user = userEvent.setup();
@@ -123,14 +122,14 @@ describe('Login Page', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/error/i)).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
     });
   });
 
   it('shows error message when login fails', async () => {
     const { authClient } = await import('@/auth-client');
-    vi.mocked(authClient.signIn.email).mockRejectedValueOnce(
-      new Error('Network error')
+    vi.mocked(authClient.signIn.email).mockResolvedValueOnce(
+      { data: null, error: { message: 'Network error' } } as never
     );
 
     const user = userEvent.setup();

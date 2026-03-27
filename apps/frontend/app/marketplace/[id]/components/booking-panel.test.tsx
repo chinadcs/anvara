@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingPanel } from './booking-panel';
 
-const mockBookAdSlot = vi.fn().mockResolvedValue({ success: true });
-const mockUnbookAdSlot = vi.fn().mockResolvedValue({ success: true });
+const { mockBookAdSlot, mockUnbookAdSlot } = vi.hoisted(() => ({
+  mockBookAdSlot: vi.fn().mockResolvedValue({ success: true }),
+  mockUnbookAdSlot: vi.fn().mockResolvedValue({ success: true }),
+}));
 
 vi.mock('@/lib/data/ad-slot-actions', () => ({
   bookAdSlot: mockBookAdSlot,
@@ -69,7 +71,7 @@ describe('BookingPanel Component', () => {
         price={150}
       />
     );
-    expect(screen.getByPlaceholderText(/message/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/message to publisher/i)).toBeInTheDocument();
   });
 
   it('handles successful booking', async () => {
@@ -146,10 +148,10 @@ describe('BookingPanel Component', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /remove booking/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /remove booking/i })).toBeInTheDocument();
     });
 
-    const unbookLink = screen.getByRole('link', { name: /remove booking/i });
+    const unbookLink = screen.getByRole('button', { name: /remove booking/i });
     await user.click(unbookLink);
 
     expect(mockUnbookAdSlot).toHaveBeenCalledWith('slot-1');
@@ -166,7 +168,7 @@ describe('BookingPanel Component', () => {
       />
     );
 
-    const messageInput = screen.getByPlaceholderText(/message/i);
+    const messageInput = screen.getByLabelText(/message to publisher/i);
     await user.type(messageInput, 'Interested in this spot');
 
     const submitButton = screen.getByRole('button', { name: /book this placement/i });

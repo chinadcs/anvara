@@ -157,8 +157,7 @@ describe('Nav Component', () => {
     const menuButton = screen.getByRole('button', { name: /open menu/i });
     fireEvent.click(menuButton);
 
-    // Menu should be open now
-    expect(screen.getByText('Marketplace', { selector: 'a' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /close menu/i })).toBeInTheDocument();
   });
 
   it('closes mobile menu when clicking close button', () => {

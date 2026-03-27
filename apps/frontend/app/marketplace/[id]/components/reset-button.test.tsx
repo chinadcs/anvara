@@ -3,7 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ResetButton } from './reset-button';
 
-const mockUnbookAdSlot = vi.fn().mockResolvedValue({ success: true });
+const { mockUnbookAdSlot } = vi.hoisted(() => ({
+  mockUnbookAdSlot: vi.fn().mockResolvedValue({ success: true }),
+}));
 
 vi.mock('@/lib/data/ad-slot-actions', () => ({
   unbookAdSlot: mockUnbookAdSlot,
@@ -32,6 +34,7 @@ describe('ResetButton Component', () => {
   });
 
   it('shows loading state while pending', async () => {
+    mockUnbookAdSlot.mockImplementationOnce(() => new Promise(() => {}));
     const user = userEvent.setup();
     render(<ResetButton adSlotId="slot-1" />);
 
@@ -39,10 +42,13 @@ describe('ResetButton Component', () => {
     await user.click(button);
 
     // Should show spinner icon and "Resetting..." text
-    expect(screen.getByText(/resetting/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/resetting/i)).toBeInTheDocument();
+    });
   });
 
   it('disables button while pending', async () => {
+    mockUnbookAdSlot.mockImplementationOnce(() => new Promise(() => {}));
     const user = userEvent.setup();
     render(<ResetButton adSlotId="slot-1" />);
 

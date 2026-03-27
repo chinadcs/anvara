@@ -3,15 +3,12 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from './layout';
 
-vi.mock('@/auth', () => ({
-  auth: {
-    api: {
-      getSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
-    },
-  },
+vi.mock('@next/third-parties/google', () => ({
+  GoogleAnalytics: () => null,
 }));
 
 vi.mock('@/lib/auth-helpers', () => ({
+  getServerSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
   getUserRole: vi.fn().mockResolvedValue({ role: 'sponsor', sponsorId: 'sponsor-1' }),
 }));
 
@@ -32,14 +29,8 @@ vi.mock('./components/nav', () => ({
 }));
 
 vi.mock('next/font/google', () => ({
-  DM_Sans: {
-    className: 'dm-sans',
-    variable: '--font-dm-sans',
-  },
-  Syne: {
-    className: 'syne',
-    variable: '--font-syne',
-  },
+  DM_Sans: vi.fn().mockReturnValue({ className: 'dm-sans', variable: '--font-dm-sans' }),
+  Syne: vi.fn().mockReturnValue({ className: 'syne', variable: '--font-syne' }),
 }));
 
 describe('Root Layout', () => {
@@ -48,47 +39,27 @@ describe('Root Layout', () => {
   });
 
   it('renders AuthProvider', async () => {
-    render(
-      <RootLayout>
-        <div data-testid="test-child">Test Content</div>
-      </RootLayout>
-    );
+    render(await RootLayout({ children: <div data-testid="test-child">Test Content</div> }));
     expect(screen.getByTestId('auth-provider')).toBeInTheDocument();
   });
 
   it('renders AnalyticsProvider', async () => {
-    render(
-      <RootLayout>
-        <div data-testid="test-child">Test Content</div>
-      </RootLayout>
-    );
+    render(await RootLayout({ children: <div data-testid="test-child">Test Content</div> }));
     expect(screen.getByTestId('analytics-provider')).toBeInTheDocument();
   });
 
   it('renders ToastProvider', async () => {
-    render(
-      <RootLayout>
-        <div data-testid="test-child">Test Content</div>
-      </RootLayout>
-    );
+    render(await RootLayout({ children: <div data-testid="test-child">Test Content</div> }));
     expect(screen.getByTestId('toast-provider')).toBeInTheDocument();
   });
 
   it('renders Nav component', async () => {
-    render(
-      <RootLayout>
-        <div data-testid="test-child">Test Content</div>
-      </RootLayout>
-    );
+    render(await RootLayout({ children: <div data-testid="test-child">Test Content</div> }));
     expect(screen.getByTestId('nav')).toBeInTheDocument();
   });
 
   it('renders children', async () => {
-    render(
-      <RootLayout>
-        <div data-testid="test-child">Test Content</div>
-      </RootLayout>
-    );
+    render(await RootLayout({ children: <div data-testid="test-child">Test Content</div> }));
     expect(screen.getByTestId('test-child')).toBeInTheDocument();
   });
 });

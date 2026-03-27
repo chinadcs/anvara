@@ -7,6 +7,10 @@ vi.mock('@/lib/analytics', () => ({
   trackEvent: vi.fn(),
 }));
 
+vi.mock('../actions', () => ({
+  deleteAdSlot: vi.fn(),
+}));
+
 describe('AdSlotCard Component', () => {
   const mockAdSlot: AdSlot = {
     id: 'slot-1',
@@ -49,7 +53,7 @@ describe('AdSlotCard Component', () => {
 
   it('renders ad slot type badge', () => {
     render(<AdSlotCard adSlot={mockAdSlot} />);
-    expect(screen.getByText('DISPLAY')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
   });
 
   it('renders base price', () => {
@@ -75,7 +79,7 @@ describe('AdSlotCard Component', () => {
   it('displays stats when placements are provided', () => {
     render(<AdSlotCard adSlot={mockAdSlot} placements={mockPlacements} />);
     expect(screen.getByText(/1 placement/)).toBeInTheDocument();
-    expect(screen.getByText(/50,000|50k/)).toBeInTheDocument(); // impressions
+    expect(screen.getByText(/50.000|50k/)).toBeInTheDocument(); // impressions
   });
 
   it('does not display stats when no placements provided', () => {
@@ -94,16 +98,16 @@ describe('AdSlotCard Component', () => {
   });
 
   it('renders all ad slot types with correct colors', () => {
-    const types: Array<'DISPLAY' | 'VIDEO' | 'NEWSLETTER' | 'PODCAST'> = [
-      'DISPLAY',
-      'VIDEO',
-      'NEWSLETTER',
-      'PODCAST',
+    const types: Array<{ value: string; label: string }> = [
+      { value: 'DISPLAY', label: 'Display' },
+      { value: 'VIDEO', label: 'Video' },
+      { value: 'NEWSLETTER', label: 'Newsletter' },
+      { value: 'PODCAST', label: 'Podcast' },
     ];
 
-    types.forEach((type) => {
-      const { unmount } = render(<AdSlotCard adSlot={{ ...mockAdSlot, type }} />);
-      expect(screen.getByText(type)).toBeInTheDocument();
+    types.forEach(({ value, label }) => {
+      const { unmount } = render(<AdSlotCard adSlot={{ ...mockAdSlot, type: value }} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
       unmount();
     });
   });

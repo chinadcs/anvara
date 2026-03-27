@@ -107,10 +107,7 @@ export async function updateAdSlot(
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to update ad slot' };
-  }
+  if (!res.ok) throw new Error(`Failed to update ad slot: ${res.status}`);
 
   revalidatePath('/dashboard/publisher');
   return { success: true };
@@ -132,10 +129,7 @@ export async function deleteAdSlot(formData: FormData): Promise<ActionState> {
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to delete ad slot' };
-  }
+  if (!res.ok) throw new Error(`Failed to delete ad slot: ${res.status}`);
 
   revalidatePath('/dashboard/publisher');
   return { success: true };

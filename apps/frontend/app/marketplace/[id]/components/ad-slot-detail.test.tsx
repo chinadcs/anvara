@@ -99,7 +99,7 @@ describe('AdSlotDetail Component', () => {
         user={undefined}
       />
     );
-    expect(screen.getByText('DISPLAY')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
   });
 
   it('renders description', async () => {

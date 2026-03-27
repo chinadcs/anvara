@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { ListingViewTracker } from './listing-view-tracker';
 
-const mockTrackListingView = vi.fn();
-const mockUseEngagementTracking = vi.fn();
+const { mockTrackListingView, mockUseEngagementTracking } = vi.hoisted(() => ({
+  mockTrackListingView: vi.fn(),
+  mockUseEngagementTracking: vi.fn(),
+}));
 
 vi.mock('@/lib/analytics', () => ({
   trackListingView: mockTrackListingView,

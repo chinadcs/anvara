@@ -70,10 +70,7 @@ export async function createCampaign(
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to create campaign' };
-  }
+  if (!res.ok) throw new Error(`Failed to create campaign: ${res.status}`);
 
   revalidatePath('/dashboard/sponsor');
   return { success: true };
@@ -134,10 +131,7 @@ export async function updateCampaign(
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to update campaign' };
-  }
+  if (!res.ok) throw new Error(`Failed to update campaign: ${res.status}`);
 
   revalidatePath('/dashboard/sponsor');
   return { success: true };
@@ -160,10 +154,7 @@ export async function deleteCampaign(formData: FormData): Promise<ActionState> {
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to delete campaign' };
-  }
+  if (!res.ok) throw new Error(`Failed to delete campaign: ${res.status}`);
 
   revalidatePath('/dashboard/sponsor');
   return { success: true };
@@ -187,10 +178,7 @@ export async function updateCampaignStatus(
 
   if (res.status === 401) redirect('/login');
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { error: (data as { error?: string }).error || 'Failed to update campaign status' };
-  }
+  if (!res.ok) throw new Error(`Failed to update campaign status: ${res.status}`);
 
   revalidatePath('/dashboard/sponsor');
   return { success: true };

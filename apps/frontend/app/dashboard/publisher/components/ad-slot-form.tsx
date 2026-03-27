@@ -69,6 +69,7 @@ export function AdSlotForm({ item, onClose }: AdSlotFormProps) {
           type="text"
           id="slot-name"
           name="name"
+          required
           defaultValue={item?.name}
           placeholder="Homepage Banner"
           className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-2xl px-4 py-3 text-sm outline-none transition-all"
@@ -100,6 +101,7 @@ export function AdSlotForm({ item, onClose }: AdSlotFormProps) {
           <select
             id="slot-type"
             name="type"
+            required
             defaultValue={item?.type ?? ''}
             className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-2xl px-4 py-3 text-sm outline-none transition-all cursor-pointer"
           >
@@ -122,6 +124,7 @@ export function AdSlotForm({ item, onClose }: AdSlotFormProps) {
             type="number"
             id="slot-basePrice"
             name="basePrice"
+            required
             defaultValue={item?.basePrice}
             min="0.01"
             step="0.01"

@@ -3,7 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuoteRequestModal } from './quote-request-modal';
 
-const mockRequestQuote = vi.fn().mockResolvedValue({ success: true, quoteId: 'quote-1' });
+const { mockRequestQuote } = vi.hoisted(() => ({
+  mockRequestQuote: vi.fn().mockResolvedValue({ success: true, quoteId: 'quote-1' }),
+}));
 
 vi.mock('@/lib/data/quote-actions', () => ({
   requestQuote: mockRequestQuote,
@@ -24,6 +26,10 @@ vi.mock('@/app/components/toast', () => ({
 
 vi.mock('@/lib/analytics', () => ({
   trackEvent: vi.fn(),
+  AnalyticsEvents: {
+    QUOTE_REQUEST_OPENED: 'QUOTE_REQUEST_OPENED',
+    QUOTE_REQUESTED: 'QUOTE_REQUESTED',
+  },
 }));
 
 describe('QuoteRequestModal Component', () => {
@@ -105,11 +111,11 @@ describe('QuoteRequestModal Component', () => {
       />
     );
 
-    const submitButton = screen.getByRole('button', { name: /submit/i });
+    const submitButton = screen.getByRole('button', { name: /send quote request/i });
     await user.click(submitButton);
 
     // Should show validation errors
-    expect(screen.getByText(/required/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/required/i).length).toBeGreaterThan(0);
   });
 
   it('validates email format', async () => {
@@ -125,12 +131,13 @@ describe('QuoteRequestModal Component', () => {
     );
 
     const emailInput = screen.getByLabelText(/email/i);
+    await user.clear(emailInput);
     await user.type(emailInput, 'not-an-email');
 
-    const submitButton = screen.getByRole('button', { name: /submit/i });
+    const submitButton = screen.getByRole('button', { name: /send quote request/i });
     await user.click(submitButton);
 
-    expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
+    expect(screen.getByText(/valid email/i)).toBeInTheDocument();
   });
 
   it('validates goals minimum length', async () => {
@@ -152,13 +159,13 @@ describe('QuoteRequestModal Component', () => {
 
     await user.type(companyInput, 'Test Company');
     await user.type(emailInput, 'test@example.com');
-    await user.selectOptions(budgetSelect, '10k-50k');
+    await user.selectOptions(budgetSelect, '20k-50k');
     await user.type(goalsInput, 'short');
 
-    const submitButton = screen.getByRole('button', { name: /submit/i });
+    const submitButton = screen.getByRole('button', { name: /send quote request/i });
     await user.click(submitButton);
 
-    expect(screen.getByText(/at least 20/i)).toBeInTheDocument();
+    expect(screen.getByText(/more detail/i)).toBeInTheDocument();
   });
 
   it('submits form with valid data', async () => {
@@ -176,15 +183,17 @@ describe('QuoteRequestModal Component', () => {
     const companyInput = screen.getByLabelText(/company name/i);
     const emailInput = screen.getByLabelText(/email/i);
     const budgetSelect = screen.getByLabelText(/budget/i);
+    const timelineSelect = screen.getByLabelText(/desired start/i);
     const goalsInput = screen.getByLabelText(/goals/i);
 
     await user.type(companyInput, 'Test Company');
     await user.clear(emailInput);
     await user.type(emailInput, 'test@example.com');
-    await user.selectOptions(budgetSelect, '10k-50k');
+    await user.selectOptions(budgetSelect, '20k-50k');
+    await user.selectOptions(timelineSelect, '1-3-months');
     await user.type(goalsInput, 'Reach a targeted audience in tech industry');
 
-    const submitButton = screen.getByRole('button', { name: /submit/i });
+    const submitButton = screen.getByRole('button', { name: /send quote request/i });
     await user.click(submitButton);
 
     await waitFor(() => {
@@ -207,15 +216,17 @@ describe('QuoteRequestModal Component', () => {
     const companyInput = screen.getByLabelText(/company name/i);
     const emailInput = screen.getByLabelText(/email/i);
     const budgetSelect = screen.getByLabelText(/budget/i);
+    const timelineSelect = screen.getByLabelText(/desired start/i);
     const goalsInput = screen.getByLabelText(/goals/i);
 
     await user.type(companyInput, 'Test Company');
     await user.clear(emailInput);
     await user.type(emailInput, 'test@example.com');
-    await user.selectOptions(budgetSelect, '10k-50k');
+    await user.selectOptions(budgetSelect, '20k-50k');
+    await user.selectOptions(timelineSelect, '1-3-months');
     await user.type(goalsInput, 'Reach a targeted audience in tech industry');
 
-    const submitButton = screen.getByRole('button', { name: /submit/i });
+    const submitButton = screen.getByRole('button', { name: /send quote request/i });
     await user.click(submitButton);
 
     await waitFor(() => {

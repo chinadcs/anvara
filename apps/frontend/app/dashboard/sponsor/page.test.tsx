@@ -3,16 +3,28 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SponsorDashboard from './page';
 
+vi.mock('next/headers', () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
+}));
+
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}));
+
 vi.mock('@/auth', () => ({
   auth: {
     api: {
-      getSession: vi.fn(),
+      getSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
     },
   },
 }));
 
 vi.mock('@/lib/auth-helpers', () => ({
   getUserRole: vi.fn().mockResolvedValue({ role: 'sponsor', sponsorId: 'sponsor-1' }),
+}));
+
+vi.mock('@/lib/data/placement-actions', () => ({
+  getPlacements: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/lib/data/campaign-actions', () => ({
