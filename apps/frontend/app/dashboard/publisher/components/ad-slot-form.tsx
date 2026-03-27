@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/app/components/toast';
 import type { AdSlot } from '@/lib/types';
 import { useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -25,14 +26,27 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
 
 export function AdSlotForm({ item, onClose }: AdSlotFormProps) {
   const isEdit = !!item;
+  const { success, error } = useToast();
   const [state, formAction] = useActionState(
     isEdit ? updateAdSlot.bind(null, item.id) : createAdSlot,
     {}
   );
 
   useEffect(() => {
-    if (state.success) onClose();
-  }, [state.success, onClose]);
+    if (state.success) {
+      success(
+        isEdit ? 'Your ad slot has been updated.' : 'Your new ad slot is live.',
+        isEdit ? 'Ad slot updated' : 'Ad slot created'
+      );
+      onClose();
+    }
+  }, [state.success, onClose, isEdit, success]);
+
+  useEffect(() => {
+    if (state.error) {
+      error(state.error, 'Something went wrong');
+    }
+  }, [state.error, error]);
 
   return (
     <form action={formAction} className="flex flex-col gap-6">

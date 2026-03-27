@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { getUserRole } from '@/lib/auth-helpers';
 import { getAdSlotsFromPublisher } from '@/lib/data/ad-slot-actions';
+import { getPlacements } from '@/lib/data/placement-actions';
 import { LayoutGrid } from 'lucide-react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -30,8 +31,12 @@ export default async function PublisherDashboard() {
   if (roleData.role !== 'publisher') redirect('/');
 
   let adSlots;
+  let placements;
   try {
-    adSlots = await getAdSlotsFromPublisher(roleData.publisherId!);
+    [adSlots, placements] = await Promise.all([
+      getAdSlotsFromPublisher(roleData.publisherId!),
+      getPlacements(),
+    ]);
   } catch {
     return (
       <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-2xl p-6 text-red-700 dark:text-red-400 text-sm">
@@ -66,7 +71,7 @@ export default async function PublisherDashboard() {
       </div>
 
       <Suspense fallback={<AdSlotsSkeleton />}>
-        <AdSlotList adSlots={adSlots} />
+        <AdSlotList adSlots={adSlots} placements={placements} />
       </Suspense>
     </div>
   );

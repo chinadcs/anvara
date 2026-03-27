@@ -1,7 +1,8 @@
 'use client';
 
 import { Pagination } from '@/app/components/pagination';
-import type { AdSlot } from '@/lib/types';
+import type { AdSlot, Placement } from '@/lib/types';
+import { sendGAEvent } from '@next/third-parties/google';
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { AdSlotCard } from './ad-slot-card';
@@ -19,9 +20,10 @@ const TYPE_LABELS: Record<SlotType, string> = {
 
 interface AdSlotListProps {
   adSlots: AdSlot[];
+  placements: Placement[];
 }
 
-export function AdSlotList({ adSlots }: AdSlotListProps) {
+export function AdSlotList({ adSlots, placements }: AdSlotListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
@@ -143,7 +145,11 @@ export function AdSlotList({ adSlots }: AdSlotListProps) {
                   className="animate-fade-up"
                   style={{ animationDelay: `${i * 0.06}s` }}
                 >
-                  <AdSlotCard adSlot={slot} onEdit={() => setEditingId(slot.id)} />
+                  <AdSlotCard
+                    adSlot={slot}
+                    placements={placements.filter((p) => p.adSlotId === slot.id)}
+                    onEdit={() => setEditingId(slot.id)}
+                  />
                 </div>
               ))}
             </div>
@@ -172,7 +178,10 @@ export function AdSlotList({ adSlots }: AdSlotListProps) {
                 Edit Ad Slot
               </h2>
               <button
-                onClick={() => setEditingId(null)}
+                onClick={() => {
+                  setEditingId(null);
+                  sendGAEvent('event', 'buttonClicked', { value: 'xyz' });
+                }}
                 className="w-9 h-9 flex items-center justify-center rounded-2xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 <X size={17} strokeWidth={2.5} className="text-zinc-500" />

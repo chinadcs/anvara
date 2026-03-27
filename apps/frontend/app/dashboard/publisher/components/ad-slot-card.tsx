@@ -1,6 +1,7 @@
 'use client';
 
-import { CircleCheck, Clock, Mail, Mic, Monitor, Pencil, Trash2, Video } from 'lucide-react';
+import type { Placement } from '@/lib/types';
+import { CircleCheck, Clock, Mail, Mic, Monitor, MousePointerClick, Pencil, Trash2, TrendingUp, Video } from 'lucide-react';
 import React from 'react';
 import { useFormStatus } from 'react-dom';
 import { deleteAdSlot } from '../actions';
@@ -14,6 +15,7 @@ interface AdSlotCardProps {
     basePrice: number;
     isAvailable: boolean;
   };
+  placements?: Placement[];
   onEdit?: () => void;
 }
 
@@ -47,7 +49,12 @@ function DeleteButton() {
   );
 }
 
-export function AdSlotCard({ adSlot, onEdit }: AdSlotCardProps) {
+export function AdSlotCard({ adSlot, placements = [], onEdit }: AdSlotCardProps) {
+  const totalImpressions = placements.reduce((sum, p) => sum + p.impressions, 0);
+  const totalClicks = placements.reduce((sum, p) => sum + p.clicks, 0);
+  const totalRevenue = placements.reduce((sum, p) => sum + Number(p.agreedPrice), 0);
+  const ctr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(1) : null;
+  const hasStats = placements.length > 0;
   const type = typeConfig[adSlot.type] ?? {
     bg: 'bg-zinc-100 dark:bg-zinc-800',
     color: 'text-zinc-700 dark:text-zinc-300',
@@ -73,6 +80,29 @@ export function AdSlotCard({ adSlot, onEdit }: AdSlotCardProps) {
           <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
             {adSlot.description}
           </p>
+        )}
+
+        {hasStats && (
+          <div className="flex flex-col gap-1.5 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+            <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium">
+              <TrendingUp size={12} strokeWidth={2} />
+              <span>{placements.length} placement{placements.length !== 1 ? 's' : ''}</span>
+              <span className="text-zinc-300 dark:text-zinc-700">·</span>
+              <span>${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} earned</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+              <MousePointerClick size={12} strokeWidth={2} />
+              <span>{totalImpressions.toLocaleString()} impr.</span>
+              <span className="text-zinc-300 dark:text-zinc-700">·</span>
+              <span>{totalClicks.toLocaleString()} clicks</span>
+              {ctr && (
+                <>
+                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                  <span>{ctr}% CTR</span>
+                </>
+              )}
+            </div>
+          </div>
         )}
 
         <div className="flex items-center justify-between mt-auto pt-4 border-t border-zinc-100 dark:border-zinc-800">
