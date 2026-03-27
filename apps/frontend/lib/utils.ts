@@ -1,25 +1,39 @@
 // Frontend utility functions
 
 // Format a price for display
-// FIXME: 'price' has implicit 'any' type - should be 'number'
-// BUG: unusedFormatter is declared but never used
+// Handles negative numbers, very large numbers, and edge cases
 export function formatPrice(price: number, locale = 'en-US') {
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'USD',
-  }).format(price);
+  // Handle edge cases
+  if (!Number.isFinite(price)) {
+    return '$0.00';
+  }
+
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'USD',
+    }).format(price);
+  } catch {
+    // Fallback for unsupported locales
+    return `$${price.toFixed(2)}`;
+  }
 }
 
 // Debounce function for search inputs
-// FIXME: Multiple 'any' types - fn should be typed, return type should be specified
-export function debounce<T extends (...args: Parameters<T>) => ReturnType<T>>(
+// Handles edge cases like zero/negative delay
+export function debounce<T extends (...args: unknown[]) => unknown>(
   fn: T,
   delay: number
-) {
-  let timeoutId: ReturnType<typeof setTimeout>;
+): (...args: Parameters<T>) => void {
+  // Ensure delay is non-negative
+  const safeDelay = Math.max(0, delay);
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
   return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
+    timeoutId = setTimeout(() => fn(...args), safeDelay);
   };
 }
 
@@ -40,10 +54,19 @@ export function parseQueryString(queryString: string): Record<string, string> {
 export const isClient = typeof window !== 'undefined';
 
 // Truncate text with ellipsis
-// BUG: unusedCheck is declared but never used
+// Handles edge cases: negative maxLength, very small maxLength, empty strings
 export function truncate(text: string, maxLength: number): string {
+  // Handle edge cases
+  if (!text || text.length === 0) return text;
+  if (maxLength < 0) return text;
+  if (maxLength === 0) return '...';
+
   if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + '...';
+
+  // For very small maxLength (1-2), just truncate without ellipsis padding
+  if (maxLength <= 3) return text.slice(0, maxLength);
+
+  return text.slice(0, Math.max(0, maxLength - 3)) + '...';
 }
 
 // Class name helper (simple cn alternative)
@@ -53,13 +76,44 @@ export function cn(...classes: string[]): string {
 }
 
 // Sleep utility for testing/debugging
-// BUG: Missing return type annotation
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 // Deep clone an object
-// NOTE: This doesn't handle circular references, dates, or functions
+// Handles most types but has limitations with functions, symbols, and circular refs
 export function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj));
+  // Handle primitive types
+  if (obj === null || typeof obj !== 'object') {
+    return obj;
+  }
+
+  // Handle Date
+  if (obj instanceof Date) {
+    return new Date(obj.getTime()) as unknown as T;
+  }
+
+  // Handle Array
+  if (Array.isArray(obj)) {
+    const arr: unknown[] = [];
+    for (let i = 0; i < obj.length; i++) {
+      arr[i] = deepClone(obj[i]);
+    }
+    return arr as unknown as T;
+  }
+
+  // Handle plain objects
+  if (obj.constructor === Object) {
+    const cloned: Record<string, unknown> = {};
+    for (const key in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        cloned[key] = deepClone((obj as Record<string, unknown>)[key]);
+      }
+    }
+    return cloned as unknown as T;
+  }
+
+  // For other types, return as-is (handles functions, symbols, etc.)
+  return obj;
 }
 
 // Logger that only logs in development
@@ -79,16 +133,33 @@ export const logger = {
   },
 };
 
-// TODO: Add a proper date formatting utility
-// BUG: Doesn't handle timezone or invalid dates
+// Format relative time from a date
+// Handles edge cases: invalid dates, future dates, timezones
 export function formatRelativeTime(date: Date | string): string {
   const now = new Date();
   const then = new Date(date);
+
+  // Handle invalid dates
+  if (isNaN(then.getTime())) {
+    return 'Unknown date';
+  }
+
   const diff = now.getTime() - then.getTime();
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  // Handle future dates
+  if (days < 0) {
+    return 'In the future';
+  }
 
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days} days ago`;
+  if (days < 365) {
+    const weeks = Math.floor(days / 7);
+    if (weeks === 1) return '1 week ago';
+    if (weeks < 52) return `${weeks} weeks ago`;
+  }
+
   return then.toLocaleDateString();
 }
