@@ -27,8 +27,6 @@ declare global {
   }
 }
 
-export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-
 /**
  * Safely call gtag, queuing to the dataLayer if the gtag.js script hasn't
  * loaded yet. The gtag.js library replays the dataLayer on init, so nothing
@@ -46,12 +44,13 @@ const safeGtag = (...args: GtagParams): void => {
 };
 
 export const isGAEnabled = (): boolean => {
-  return typeof window !== 'undefined' && !!GA_MEASUREMENT_ID;
+  return typeof window !== 'undefined' && !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 };
 
 export const pageview = (url: string): void => {
-  if (isGAEnabled() && GA_MEASUREMENT_ID) {
-    safeGtag('config', GA_MEASUREMENT_ID, {
+  const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  if (isGAEnabled() && measurementId) {
+    safeGtag('config', measurementId, {
       page_path: url,
     });
   } else if (process.env.NODE_ENV === 'development') {
@@ -74,7 +73,7 @@ export const usePageViewTracking = (): void => {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (pathname && GA_MEASUREMENT_ID) {
+    if (pathname && process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) {
       const qs = searchParams?.toString();
       const url = qs ? `${pathname}?${qs}` : pathname;
       pageview(url);
